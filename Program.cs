@@ -1,7 +1,17 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using team_6_dotnet.Data;
+using team_6_dotnet.Services.Assets;
+using team_6_dotnet.Services.Dashboard;
+using team_6_dotnet.Services.Reports;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.TryAddSingleton<IInventoryPersistence, InMemoryInventoryPersistence>();
+builder.Services.TryAddScoped<IDashboardService, DashboardService>();
+builder.Services.TryAddScoped<IReportService, ReportService>();
 
 var app = builder.Build();
 
