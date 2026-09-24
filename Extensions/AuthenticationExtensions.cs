@@ -1,0 +1,117 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
+using team_6_dotnet.Services.Authentication;
+
+namespace team_6_dotnet.Extensions;
+
+/// <summary>
+/// JWT authentication registration for Program.cs after the host branch is merged.
+///
+/// Required packages:
+/// - Microsoft.AspNetCore.Authentication.JwtBearer
+/// - System.IdentityModel.Tokens.Jwt
+/// - BCrypt.Net-Next
+///
+/// Program.cs:
+///   builder.Configuration.AddApplicationAuthenticationConfiguration();
+///   builder.Services.AddApplicationAuthentication(builder.Configuration);
+///   ...
+///   app.UseHttpsRedirection();
+///   app.UseRouting();
+///   app.UseAuthentication();
+///   app.UseAuthorization();
+///
+/// Users module must register IAuthenticationUserStore against ApplicationDbContext
+/// (AddScoped, after this method, so it replaces the placeholder store).
+///
+/// After Roles is merged, register:
+///   services.AddScoped&lt;IAuthenticationRoleLookup, YourAdapter&gt;();
+/// where the adapter calls IUserRoleService.GetRolesForUserAsync and returns active role names.
+/// </summary>
+public static class AuthenticationExtensions
+{
+    public static IConfigurationBuilder AddApplicationAuthenticationConfiguration(this IConfigurationBuilder configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return configuration.AddJsonFile("appsettings.Authentication.json", optional: true, reloadOnChange: true);
+    }
+
+    public static IServiceCollection AddApplicationAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+
+        var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+            ?? throw new InvalidOperationException("The Jwt configuration section is missing.");
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Key)
+            || string.IsNullOrWhiteSpace(jwtOptions.Issuer)
+            || string.IsNullOrWhiteSpace(jwtOptions.Audience))
+        {
+            throw new InvalidOperationException("Jwt Key, Issuer, and Audience must be configured.");
+        }
+
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key));
+
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.TryAddScoped<IAuthenticationUserStore, UnavailableAuthenticationUserStore>();
+        services.TryAddScoped<IAuthenticationRoleLookup, EmptyAuthenticationRoleLookup>();
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.RequireHttpsMetadata = true;
+                options.SaveToken = false;
+                options.MapInboundClaims = true;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = signingKey,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1),
+                    RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+                    NameClaimType = System.Security.Claims.ClaimTypes.Name
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Cookies.TryGetValue(AccessTokenCookie.Name, out var token)
+                            && !string.IsNullOrWhiteSpace(token))
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                    OnChallenge = context =>
+                    {
+                        context.HandleResponse();
+                        if (!context.Response.HasStarted)
+                        {
+                            context.Response.Redirect("/Account/Login");
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                };
+            });
+
+        services.AddAuthorization();
+        return services;
+    }
+}
