@@ -1,4 +1,5 @@
 using team_6_dotnet.Models.Assets;
+using team_6_dotnet.Services.Assets;
 
 namespace team_6_dotnet.Services.Reports;
 
