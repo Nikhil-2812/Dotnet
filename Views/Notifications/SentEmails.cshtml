@@ -1,0 +1,39 @@
+@model IList<SentEmailListItemViewModel>
+@{
+    ViewData["Title"] = "Sent test emails";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <a asp-action="Index" class="back-link">Back to notifications</a>
+        <h1 class="mt-2 mb-1">Sent test emails</h1>
+        <p class="text-muted mb-0">Messages captured by the local in-memory email provider.</p>
+    </div>
+    <a asp-action="TestEmail" class="btn btn-primary">Send test email</a>
+</div>
+
+<div class="asset-table-shell">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Sent</th><th>Recipient</th><th>Subject</th><th>Message</th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4" class="text-center text-muted py-5">No test emails have been stored.</td></tr>
+            }
+            else
+            {
+                foreach (var email in Model)
+                {
+                    <tr>
+                        <td class="small text-muted">@email.SentAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@email.To</td>
+                        <td><strong>@email.Subject</strong></td>
+                        <td class="email-body">@email.Body</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

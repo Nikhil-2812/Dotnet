@@ -1,0 +1,66 @@
+@model NotificationIndexViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Updates & alerts</p>
+        <h1 class="mb-1">Notifications</h1>
+        <p class="text-muted mb-0">You have <strong>@Model.UnreadCount unread</strong> notification(s).</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="TestEmail" class="btn btn-outline-primary">Test email</a>
+        @if (Model.UnreadCount > 0)
+        {
+            <form asp-action="MarkAllAsRead" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">Mark all as read</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="d-flex gap-2 justify-content-end mb-3">
+    <a asp-action="Index" class="btn btn-sm @(Model.UnreadOnly is null ? "btn-primary" : "btn-outline-secondary")">All</a>
+    <a asp-action="Index" asp-route-unreadOnly="true" class="btn btn-sm @(Model.UnreadOnly == true ? "btn-primary" : "btn-outline-secondary")">Unread</a>
+    <a asp-action="Index" asp-route-unreadOnly="false" class="btn btn-sm @(Model.UnreadOnly == false ? "btn-primary" : "btn-outline-secondary")">Read</a>
+</div>
+
+<div class="notification-list">
+@if (Model.Notifications.Count == 0)
+{
+    <div class="detail-panel text-center text-muted py-5">No notifications to show.</div>
+}
+else
+{
+    foreach (var notification in Model.Notifications)
+    {
+        <article class="notification-card @(notification.IsRead ? "notification-read" : "notification-unread")">
+            <div class="notification-card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <span class="status-pill notification-type">@notification.Type</span>
+                        <h2 class="h5 mt-2 mb-1">@notification.Title</h2>
+                    </div>
+                    <time class="small text-muted">@notification.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</time>
+                </div>
+                <p class="mb-0">@notification.Message</p>
+            </div>
+            <div class="notification-card-actions">
+                @if (!notification.IsRead)
+                {
+                    <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Mark as read</button>
+                    </form>
+                }
+                <form asp-action="Delete" asp-route-id="@notification.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Delete</button>
+                </form>
+            </div>
+        </article>
+    }
+}
+</div>

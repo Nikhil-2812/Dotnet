@@ -223,6 +223,47 @@ body {
   padding: .75rem 1rem;
 }
 
+.notification-list {
+  display: grid;
+  gap: .85rem;
+}
+
+.notification-card {
+  background: #fff;
+  border: 1px solid #dce5ea;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(16, 42, 67, .05);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.notification-unread {
+  border-left: 4px solid #087f8c;
+}
+
+.notification-read {
+  opacity: .78;
+}
+
+.notification-type {
+  background: #dceeff;
+  color: #18588a;
+}
+
+.notification-card-actions {
+  align-items: flex-start;
+  display: flex;
+  flex-shrink: 0;
+  gap: .5rem;
+}
+
+.email-body {
+  max-width: 360px;
+  white-space: pre-wrap;
+}
+
 @media (max-width: 575px) {
   .detail-grid {
     grid-template-columns: 1fr;
@@ -230,6 +271,14 @@ body {
 
   .permission-grid {
     grid-template-columns: 1fr;
+  }
+
+  .notification-card {
+    flex-direction: column;
+  }
+
+  .notification-card-actions {
+    align-items: center;
   }
 
   .asset-filter-panel,

@@ -1,0 +1,40 @@
+@model TestEmailViewModel
+@{
+    ViewData["Title"] = "Test email";
+}
+
+<div class="page-heading mb-4">
+    <a asp-action="Index" class="back-link">Back to notifications</a>
+    <h1 class="mt-2">Test email</h1>
+    <p class="text-muted mb-0">This form stores a message in the local mock provider. No external email is sent.</p>
+</div>
+
+<div class="form-shell narrow-shell">
+    <form asp-action="TestEmail" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-3">
+            <label asp-for="To" class="form-label"></label>
+            <input asp-for="To" class="form-control" type="email" autocomplete="email" autofocus />
+            <span asp-validation-for="To" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Subject" class="form-label"></label>
+            <input asp-for="Subject" class="form-control" />
+            <span asp-validation-for="Subject" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Body" class="form-label"></label>
+            <textarea asp-for="Body" class="form-control" rows="7"></textarea>
+            <span asp-validation-for="Body" class="text-danger"></span>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Store test email</button>
+            <a asp-action="SentEmails" class="btn btn-outline-secondary">View sent emails</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
