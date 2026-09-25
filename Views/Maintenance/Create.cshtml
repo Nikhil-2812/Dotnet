@@ -1,0 +1,84 @@
+@model MaintenanceFormViewModel
+@{
+    ViewData["Title"] = "Create maintenance";
+}
+
+<div class="page-heading mb-4">
+    <a asp-action="Index" class="back-link">Back to maintenance</a>
+    <h1 class="mt-2">Create maintenance record</h1>
+</div>
+
+<div class="form-shell narrow-shell">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="AssetId" class="form-label">Asset</label>
+            <select asp-for="AssetId" class="form-select">
+                <option value="">Select asset</option>
+                @foreach (var asset in Model.Assets)
+                {
+                    <option value="@asset.Id">@asset.Name (@asset.AssetTag)</option>
+                }
+            </select>
+            <span asp-validation-for="AssetId" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="ScheduledDate" class="form-label">Scheduled date</label>
+                <input asp-for="ScheduledDate" class="form-control" type="date" />
+                <span asp-validation-for="ScheduledDate" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="CompletedDate" class="form-label">Completed date</label>
+                <input asp-for="CompletedDate" class="form-control" type="date" />
+                <span asp-validation-for="CompletedDate" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label">Status</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+                <span asp-validation-for="Status" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AssignedTo" class="form-label">Technician</label>
+                <input asp-for="AssignedTo" class="form-control" />
+                <span asp-validation-for="AssignedTo" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-md-6">
+                <label asp-for="Cost" class="form-label">Cost</label>
+                <input asp-for="Cost" class="form-control" step="0.01" type="number" />
+                <span asp-validation-for="Cost" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3 mt-3">
+            <label asp-for="Notes" class="form-label">Notes</label>
+            <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Notes" class="text-danger"></span>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+</div>

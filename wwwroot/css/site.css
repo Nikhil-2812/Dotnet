@@ -139,8 +139,26 @@ body {
 .status-available { background: #d9f2e6; color: #176b48; }
 .status-assigned { background: #dceeff; color: #18588a; }
 .status-undermaintenance { background: #fff0c2; color: #805b00; }
+.status-in-progress { background: #e0f2fe; color: #0f766e; }
 .status-reserved { background: #e8e2ff; color: #5b4b9a; }
 .status-retired, .status-lost { background: #fbe0e0; color: #9b2c2c; }
+
+.smart-indicator {
+  background: #f8fafb;
+  border: 1px solid #dce5ea;
+  border-left: 4px solid #087f8c;
+  border-radius: 8px;
+  padding: .8rem 1rem;
+}
+
+.qr-code-box {
+  background: #fff;
+  border: 1px solid #dce5ea;
+  border-radius: 12px;
+  display: inline-block;
+  padding: 1rem;
+  box-shadow: 0 8px 24px rgba(16, 42, 67, .05);
+}
 
 .back-link {
   font-size: .9rem;

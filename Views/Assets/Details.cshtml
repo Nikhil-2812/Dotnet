@@ -15,6 +15,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+        <a asp-action="Qr" asp-route-id="@Model.Id" class="btn btn-outline-secondary">QR code</a>
         @if (Model.Availability.IsAvailable)
         {
             <a asp-action="Assign" asp-route-id="@Model.Id" class="btn btn-primary">Assign</a>
@@ -66,6 +67,27 @@
             <p class="eyebrow mb-2">Availability</p>
             <h2 class="h3">@(Model.Availability.IsAvailable ? "Ready to issue" : "Not available")</h2>
             <p class="mb-3">@Model.Availability.Explanation</p>
+            @if (Model.SmartIndicator is not null)
+            {
+                <div class="smart-indicator mb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <strong>@Model.SmartIndicator.Label</strong>
+                        @if (Model.SmartIndicator.UnderMaintenance)
+                        {
+                            <span class="status-pill status-undermaintenance">In maintenance</span>
+                        }
+                        else if (Model.SmartIndicator.IsOverdue)
+                        {
+                            <span class="status-pill status-lost">Overdue</span>
+                        }
+                        else if (Model.SmartIndicator.IsDue)
+                        {
+                            <span class="status-pill status-reserved">Due soon</span>
+                        }
+                    </div>
+                    <div class="small text-muted mt-2">@Model.SmartIndicator.Summary</div>
+                </div>
+            }
             @if (openAssignment is not null)
             {
                 <div class="assignment-callout">

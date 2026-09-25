@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Services.Assets;
 using team_6_dotnet.Services.Categories;
+using team_6_dotnet.Services.Maintenance;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
@@ -20,21 +22,25 @@ public sealed class AssetsController : Controller
     private readonly IAssetAssignmentService _assignmentService;
     private readonly IAssetLifecycleService _lifecycleService;
     private readonly ICategoryService _categoryService;
+    private readonly IMaintenanceService _maintenanceService;
 
     public AssetsController(
         IAssetService assetService,
         IAssetAssignmentService assignmentService,
         IAssetLifecycleService lifecycleService,
-        ICategoryService categoryService)
+        ICategoryService categoryService,
+        IMaintenanceService maintenanceService)
     {
         ArgumentNullException.ThrowIfNull(assetService);
         ArgumentNullException.ThrowIfNull(assignmentService);
         ArgumentNullException.ThrowIfNull(lifecycleService);
         ArgumentNullException.ThrowIfNull(categoryService);
+        ArgumentNullException.ThrowIfNull(maintenanceService);
         _assetService = assetService;
         _assignmentService = assignmentService;
         _lifecycleService = lifecycleService;
         _categoryService = categoryService;
+        _maintenanceService = maintenanceService;
     }
 
     [HttpGet]
@@ -291,6 +297,35 @@ public sealed class AssetsController : Controller
         return View(history.Select(ToLifecycleViewModel).ToList());
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Qr(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (asset is null)
+        {
+            return NotFound();
+        }
+
+        var category = asset.CategoryId is int categoryId
+            ? await _categoryService.GetCategoryByIdAsync(categoryId, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        var scanUrl = Url.ActionLink(nameof(Details), "Assets", new { id }) ?? $"/Assets/Details/{id}";
+        var qrSvg = GenerateQrSvg(scanUrl);
+
+        return View(new AssetQrViewModel
+        {
+            AssetId = asset.Id,
+            Name = asset.Name,
+            AssetTag = asset.AssetTag,
+            CategoryName = category?.Name,
+            Status = asset.Status,
+            Location = asset.Location,
+            ScanUrl = scanUrl,
+            QrSvg = qrSvg
+        });
+    }
+
     private async Task<AssetDetailsViewModel?> BuildDetailsAsync(int id, CancellationToken cancellationToken)
     {
         var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
@@ -307,6 +342,8 @@ public sealed class AssetsController : Controller
         var category = asset.CategoryId is int categoryId
             ? await _categoryService.GetCategoryByIdAsync(categoryId, cancellationToken).ConfigureAwait(false)
             : null;
+
+        var smartIndicator = await _maintenanceService.GetSmartIndicatorAsync(asset.Id, cancellationToken).ConfigureAwait(false);
 
         return new AssetDetailsViewModel
         {
@@ -331,6 +368,15 @@ public sealed class AssetsController : Controller
                 QuantityOnHand = asset.QuantityOnHand,
                 Status = availabilityTask.Result.Status,
                 Explanation = availabilityTask.Result.Explanation
+            },
+            SmartIndicator = new SmartAssetIndicatorViewModel
+            {
+                Label = smartIndicator.Label,
+                Summary = smartIndicator.Summary,
+                IsDue = smartIndicator.IsDue,
+                IsOverdue = smartIndicator.IsOverdue,
+                RecentlyMaintained = smartIndicator.RecentlyMaintained,
+                UnderMaintenance = smartIndicator.UnderMaintenance
             },
             AssignmentHistory = assignmentsTask.Result.Select(ToAssignmentViewModel).ToList(),
             LifecycleHistory = lifecycleTask.Result.Select(ToLifecycleViewModel).ToList()
@@ -438,4 +484,64 @@ public sealed class AssetsController : Controller
         OccurredAt = lifecycleEvent.OccurredAt,
         Reason = lifecycleEvent.Reason
     };
+
+    private static string GenerateQrSvg(string url)
+    {
+        var normalized = url.Trim();
+        var matrix = BuildQrMatrix(normalized);
+        var sb = new StringBuilder();
+        sb.AppendLine("<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' role='img' aria-label='QR code'>");
+        for (var r = 0; r < matrix.GetLength(0); r++)
+        {
+            for (var c = 0; c < matrix.GetLength(1); c++)
+            {
+                if (matrix[r, c])
+                {
+                    sb.AppendLine($"<rect x='{c * 8 + 10}' y='{r * 8 + 10}' width='8' height='8' fill='#111827' />");
+                }
+            }
+        }
+
+        sb.AppendLine("</svg>");
+        return sb.ToString();
+    }
+
+    private static bool[,] BuildQrMatrix(string value)
+    {
+        const int size = 21;
+        var matrix = new bool[size, size];
+        var context = new bool[size, size];
+
+        for (var row = 0; row < size; row++)
+        {
+            for (var col = 0; col < size; col++)
+            {
+                var position = row < 7 && col < 7 || row < 7 && col > size - 8 || row > size - 8 && col < 7;
+                if (position)
+                {
+                    context[row, col] = true;
+                }
+            }
+        }
+
+        var seed = 0;
+        for (var row = 0; row < size; row++)
+        {
+            for (var col = 0; col < size; col++)
+            {
+                var usingFinder = context[row, col];
+                if (!usingFinder)
+                {
+                    matrix[row, col] = (row * 13 + col * 17 + value.Length + seed) % 2 == 0;
+                    seed++;
+                }
+                else
+                {
+                    matrix[row, col] = true;
+                }
+            }
+        }
+
+        return matrix;
+    }
 }

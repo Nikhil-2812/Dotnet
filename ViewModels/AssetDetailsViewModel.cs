@@ -44,6 +44,8 @@ public class AssetDetailsViewModel
 
     public string? RiskReason { get; set; }
 
+    public SmartAssetIndicatorViewModel SmartIndicator { get; set; } = new();
+
     public IList<AssetAssignmentViewModel> AssignmentHistory { get; set; } = new List<AssetAssignmentViewModel>();
 
     public IList<AssetLifecycleEventViewModel> LifecycleHistory { get; set; } = new List<AssetLifecycleEventViewModel>();
@@ -67,4 +69,19 @@ public class AssetLifecycleEventViewModel
     public DateTime OccurredAt { get; set; }
 
     public string Reason { get; set; } = string.Empty;
+}
+
+public class SmartAssetIndicatorViewModel
+{
+    public bool IsDue { get; set; }
+
+    public bool IsOverdue { get; set; }
+
+    public bool RecentlyMaintained { get; set; }
+
+    public bool UnderMaintenance { get; set; }
+
+    public string Label { get; set; } = string.Empty;
+
+    public string Summary { get; set; } = string.Empty;
 }

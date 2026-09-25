@@ -1,0 +1,55 @@
+@model MaintenanceListViewModel
+@{
+    ViewData["Title"] = "Maintenance";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Asset care</p>
+        <h1 class="mb-1">Maintenance</h1>
+        <p class="text-muted mb-0">Track scheduled, in-progress, and completed asset maintenance work.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Create maintenance</a>
+</div>
+
+<div class="asset-table-shell">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Scheduled</th>
+                    <th>Status</th>
+                    <th>Technician</th>
+                    <th>Cost</th>
+                    <th class="text-end"> </th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-5">No maintenance records found.</td></tr>
+            }
+            else
+            {
+                foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="asset-name">@item.AssetName</a>
+                            <span class="d-block small text-muted">@item.AssetTag</span>
+                        </td>
+                        <td>@item.ScheduledDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="status-pill status-@item.Status.ToLowerInvariant().Replace(" ", "-")">@item.Status</span></td>
+                        <td>@(item.AssignedTo ?? "Unassigned")</td>
+                        <td>@(item.Cost is decimal cost ? cost.ToString("C") : "-")</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">View</a>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
