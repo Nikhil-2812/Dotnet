@@ -1,5 +1,7 @@
 using team_6_dotnet.Models.Assets;
+using team_6_dotnet.Models.Categories;
 using team_6_dotnet.Services.Assets;
+using team_6_dotnet.Services.Categories;
 
 namespace team_6_dotnet.Data;
 
@@ -7,20 +9,23 @@ namespace team_6_dotnet.Data;
 /// Host-level demo adapter for <see cref="IInventoryPersistence"/>.
 /// Does not change the inventory contract; replace with the shared DbContext adapter when it exists.
 /// </summary>
-public sealed class InMemoryInventoryPersistence : IInventoryPersistence
+public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICategoryPersistence
 {
     private readonly object _gate = new();
     private readonly List<Asset> _assets = new();
     private readonly List<AssetAssignment> _assignments = new();
     private readonly List<AssetLifecycleEvent> _lifecycleEvents = new();
     private readonly List<StockThreshold> _stockThresholds = new();
+    private readonly List<Category> _categories = new();
     private int _nextAssetId = 1;
     private int _nextAssignmentId = 1;
     private int _nextLifecycleEventId = 1;
     private int _nextStockThresholdId = 1;
+    private int _nextCategoryId = 1;
 
     public InMemoryInventoryPersistence()
     {
+        SeedDemoCategories();
         SeedDemoAssets();
     }
 
@@ -39,6 +44,72 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence
         lock (_gate)
         {
             return Task.FromResult(_assets.FirstOrDefault(asset => asset.Id == assetId));
+        }
+    }
+
+    public Task<IReadOnlyList<Category>> GetCategoriesAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<Category>>(_categories.ToList());
+        }
+    }
+
+    public Task<Category?> GetCategoryByIdAsync(int categoryId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            return Task.FromResult(_categories.FirstOrDefault(category => category.Id == categoryId));
+        }
+    }
+
+    public Task<Category?> GetCategoryByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            return Task.FromResult(_categories.FirstOrDefault(category =>
+                string.Equals(category.Name, name, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
+    public Task<int> AddCategoryAsync(Category category, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            category.Id = _nextCategoryId++;
+            _categories.Add(category);
+            return Task.FromResult(category.Id);
+        }
+    }
+
+    public Task UpdateCategoryAsync(Category category, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            var index = _categories.FindIndex(item => item.Id == category.Id);
+            if (index >= 0)
+            {
+                _categories[index] = category;
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            _categories.RemoveAll(category => category.Id == categoryId);
+            return Task.CompletedTask;
         }
     }
 
@@ -177,6 +248,37 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence
         {
             return Task.FromResult<IReadOnlyList<StockThreshold>>(_stockThresholds.ToList());
         }
+    }
+
+    private void SeedDemoCategories()
+    {
+        void Add(Category category)
+        {
+            category.Id = _nextCategoryId++;
+            _categories.Add(category);
+        }
+
+        Add(new Category
+        {
+            Name = "Computing Equipment",
+            Description = "Laptops, monitors, and other computing equipment.",
+            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        });
+        Add(new Category
+        {
+            Name = "Cables & Accessories",
+            Description = "Cables, adapters, and shared accessories.",
+            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        });
+        Add(new Category
+        {
+            Name = "Presentation Equipment",
+            Description = "Projectors and presentation equipment.",
+            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        });
     }
 
     private void SeedDemoAssets()

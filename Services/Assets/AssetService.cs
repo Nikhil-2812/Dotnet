@@ -566,6 +566,7 @@ internal static class InventoryMapping
             Id = asset.Id,
             AssetTag = asset.AssetTag,
             Name = asset.Name,
+            Description = asset.Description,
             CategoryId = asset.CategoryId,
             Status = asset.Status.ToString(),
             Condition = asset.Condition.ToString(),
@@ -573,7 +574,10 @@ internal static class InventoryMapping
             QuantityOnHand = asset.QuantityOnHand,
             CurrentAssigneeUserId = asset.CurrentAssigneeUserId,
             IsSensitive = asset.IsSensitive,
-            Location = asset.Location
+            Location = asset.Location,
+            PurchaseDate = asset.PurchaseDate,
+            WarrantyEndDate = asset.WarrantyEndDate,
+            UnitCost = asset.UnitCost
         };
     }
 }

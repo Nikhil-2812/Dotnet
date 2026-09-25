@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace team_6_dotnet.ViewModels;
 
 /// <summary>
@@ -8,8 +10,10 @@ public class AssetFormViewModel
 {
     public int? Id { get; set; }
 
+    [Required, StringLength(80)]
     public string AssetTag { get; set; } = string.Empty;
 
+    [Required, StringLength(160)]
     public string Name { get; set; } = string.Empty;
 
     public string? Description { get; set; }
@@ -18,6 +22,7 @@ public class AssetFormViewModel
 
     public bool IsSerialized { get; set; }
 
+    [Range(0, int.MaxValue)]
     public int QuantityOnHand { get; set; }
 
     /// <summary>Available, Assigned, UnderMaintenance, Reserved, Retired, Lost.</summary>
@@ -32,7 +37,10 @@ public class AssetFormViewModel
 
     public DateTime? WarrantyEndDate { get; set; }
 
+    [Range(0, double.MaxValue)]
     public decimal? UnitCost { get; set; }
 
     public bool IsSensitive { get; set; }
+
+    public IList<CategoryOptionViewModel> Categories { get; set; } = new List<CategoryOptionViewModel>();
 }

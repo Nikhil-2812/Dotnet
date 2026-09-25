@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace team_6_dotnet.ViewModels;
 
 /// <summary>
@@ -13,6 +15,7 @@ public class AssetAssignmentViewModel
 
     public string? AssetName { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Enter a valid assignee user ID.")]
     public int AssigneeUserId { get; set; }
 
     public int? AssignedByUserId { get; set; }

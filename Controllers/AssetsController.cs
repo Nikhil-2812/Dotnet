@@ -1,0 +1,441 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using team_6_dotnet.Services.Assets;
+using team_6_dotnet.Services.Categories;
+using team_6_dotnet.ViewModels;
+
+namespace team_6_dotnet.Controllers;
+
+[Authorize]
+public sealed class AssetsController : Controller
+{
+    private static readonly string[] Statuses =
+        ["Available", "Assigned", "UnderMaintenance", "Reserved", "Retired", "Lost"];
+
+    private static readonly string[] Conditions =
+        ["Excellent", "Good", "Fair", "Poor", "Damaged"];
+
+    private readonly IAssetService _assetService;
+    private readonly IAssetAssignmentService _assignmentService;
+    private readonly IAssetLifecycleService _lifecycleService;
+    private readonly ICategoryService _categoryService;
+
+    public AssetsController(
+        IAssetService assetService,
+        IAssetAssignmentService assignmentService,
+        IAssetLifecycleService lifecycleService,
+        ICategoryService categoryService)
+    {
+        ArgumentNullException.ThrowIfNull(assetService);
+        ArgumentNullException.ThrowIfNull(assignmentService);
+        ArgumentNullException.ThrowIfNull(lifecycleService);
+        ArgumentNullException.ThrowIfNull(categoryService);
+        _assetService = assetService;
+        _assignmentService = assignmentService;
+        _lifecycleService = lifecycleService;
+        _categoryService = categoryService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? query,
+        string? status,
+        string? condition,
+        int? categoryId,
+        int? assigneeUserId,
+        bool lowStockOnly = false,
+        bool availableOnly = false,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<AssetSummary> assets;
+        if (!string.IsNullOrWhiteSpace(query)
+            && string.IsNullOrWhiteSpace(status)
+            && string.IsNullOrWhiteSpace(condition)
+            && categoryId is null
+            && assigneeUserId is null
+            && !lowStockOnly
+            && !availableOnly)
+        {
+            assets = await _assetService.SearchAsync(query, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            assets = await _assetService.FilterAsync(
+                new AssetFilterCriteria
+                {
+                    CategoryId = categoryId,
+                    Status = string.IsNullOrWhiteSpace(status) ? null : status,
+                    Condition = string.IsNullOrWhiteSpace(condition) ? null : condition,
+                    AssigneeUserId = assigneeUserId,
+                    LowStockOnly = lowStockOnly,
+                    AvailableOnly = availableOnly
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        var items = new List<AssetListItemViewModel>(assets.Count);
+        var categories = await _categoryService.GetCategoriesAsync(false, cancellationToken).ConfigureAwait(false);
+        var categoryNames = categories.ToDictionary(category => category.Id, category => category.Name);
+        foreach (var asset in assets)
+        {
+            var availability = await _assetService.GetAvailabilityAsync(asset.Id, cancellationToken)
+                .ConfigureAwait(false);
+            items.Add(new AssetListItemViewModel
+            {
+                Id = asset.Id,
+                AssetTag = asset.AssetTag,
+                Name = asset.Name,
+                CategoryId = asset.CategoryId,
+                CategoryName = asset.CategoryId is int categoryKey && categoryNames.TryGetValue(categoryKey, out var categoryName)
+                    ? categoryName
+                    : null,
+                Status = asset.Status,
+                Condition = asset.Condition,
+                QuantityOnHand = asset.QuantityOnHand,
+                IsAvailable = availability.IsAvailable,
+                CurrentAssigneeUserId = asset.CurrentAssigneeUserId
+            });
+        }
+
+        return View(new AssetListViewModel
+        {
+            Query = query,
+            CategoryId = categoryId,
+            Status = status,
+            Condition = condition,
+            AssigneeUserId = assigneeUserId,
+            LowStockOnly = lowStockOnly,
+            AvailableOnly = availableOnly,
+            Categories = categories
+                .Select(category => new CategoryOptionViewModel { Id = category.Id, Name = category.Name })
+                .ToList(),
+            Items = items
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken = default)
+    {
+        var model = await BuildDetailsAsync(id, cancellationToken).ConfigureAwait(false);
+        return model is null ? NotFound() : View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
+    {
+        return View(await AddCategoryOptionsAsync(new AssetFormViewModel(), cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(AssetFormViewModel model, CancellationToken cancellationToken = default)
+    {
+        ValidateForm(model);
+        if (!ModelState.IsValid)
+        {
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+
+        try
+        {
+            var id = await _assetService.CreateAsync(ToWriteData(model), cancellationToken).ConfigureAwait(false);
+            TempData["SuccessMessage"] = "Asset created successfully.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (ArgumentException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        return asset is null
+            ? NotFound()
+            : View(await AddCategoryOptionsAsync(ToFormModel(asset), cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, AssetFormViewModel model, CancellationToken cancellationToken = default)
+    {
+        model.Id = id;
+        ValidateForm(model);
+        if (!ModelState.IsValid)
+        {
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+
+        try
+        {
+            await _assetService.UpdateAsync(id, ToWriteData(model), cancellationToken).ConfigureAwait(false);
+            TempData["SuccessMessage"] = "Asset updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (ArgumentException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Assign(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        return asset is null
+            ? NotFound()
+            : View(new AssetAssignmentViewModel { AssetId = id, AssetTag = asset.AssetTag, AssetName = asset.Name });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Assign(
+        int id,
+        AssetAssignmentViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        model.AssetId = id;
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (asset is null)
+        {
+            return NotFound();
+        }
+
+        model.AssetTag = asset.AssetTag;
+        model.AssetName = asset.Name;
+        var actorId = GetActorId();
+        if (actorId is null)
+        {
+            ModelState.AddModelError(string.Empty, "Your authenticated user ID is unavailable.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        try
+        {
+            await _assignmentService.AssignAsync(
+                new AssetAssignmentRequest
+                {
+                    AssetId = id,
+                    AssigneeUserId = model.AssigneeUserId,
+                    AssignedByUserId = actorId!.Value,
+                    DueAt = model.DueAt,
+                    Notes = model.Notes
+                },
+                cancellationToken).ConfigureAwait(false);
+            TempData["SuccessMessage"] = "Asset assigned successfully.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (ArgumentException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(model);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(model);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Return(
+        int id,
+        int? assignmentId,
+        string? notes,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _assignmentService.ReturnAsync(id, assignmentId, notes, cancellationToken).ConfigureAwait(false);
+            TempData["SuccessMessage"] = "Asset returned successfully.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> History(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (asset is null)
+        {
+            return NotFound();
+        }
+
+        var history = await _lifecycleService.GetHistoryAsync(id, cancellationToken).ConfigureAwait(false);
+        ViewData["Asset"] = asset;
+        return View(history.Select(ToLifecycleViewModel).ToList());
+    }
+
+    private async Task<AssetDetailsViewModel?> BuildDetailsAsync(int id, CancellationToken cancellationToken)
+    {
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (asset is null)
+        {
+            return null;
+        }
+
+        var availabilityTask = _assetService.GetAvailabilityAsync(id, cancellationToken);
+        var assignmentsTask = _assignmentService.GetAssignmentHistoryAsync(id, cancellationToken);
+        var lifecycleTask = _lifecycleService.GetHistoryAsync(id, cancellationToken);
+        await Task.WhenAll(availabilityTask, assignmentsTask, lifecycleTask).ConfigureAwait(false);
+
+        var category = asset.CategoryId is int categoryId
+            ? await _categoryService.GetCategoryByIdAsync(categoryId, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        return new AssetDetailsViewModel
+        {
+            Id = asset.Id,
+            AssetTag = asset.AssetTag,
+            Name = asset.Name,
+            Description = asset.Description,
+            CategoryId = asset.CategoryId,
+            CategoryName = category?.Name,
+            Status = asset.Status,
+            Condition = asset.Condition,
+            IsSerialized = asset.IsSerialized,
+            QuantityOnHand = asset.QuantityOnHand,
+            Location = asset.Location,
+            CurrentAssigneeUserId = asset.CurrentAssigneeUserId,
+            IsSensitive = asset.IsSensitive,
+            Availability = new InventoryAvailabilityViewModel
+            {
+                AssetId = asset.Id,
+                IsAvailable = availabilityTask.Result.IsAvailable,
+                QuantityAvailable = availabilityTask.Result.QuantityAvailable,
+                QuantityOnHand = asset.QuantityOnHand,
+                Status = availabilityTask.Result.Status,
+                Explanation = availabilityTask.Result.Explanation
+            },
+            AssignmentHistory = assignmentsTask.Result.Select(ToAssignmentViewModel).ToList(),
+            LifecycleHistory = lifecycleTask.Result.Select(ToLifecycleViewModel).ToList()
+        };
+    }
+
+    private static AssetFormViewModel ToFormModel(AssetSummary asset) => new()
+    {
+        Id = asset.Id,
+        AssetTag = asset.AssetTag,
+        Name = asset.Name,
+        CategoryId = asset.CategoryId,
+        IsSerialized = asset.IsSerialized,
+        QuantityOnHand = asset.QuantityOnHand,
+        Status = asset.Status,
+        Condition = asset.Condition,
+        Location = asset.Location,
+            PurchaseDate = asset.PurchaseDate,
+            WarrantyEndDate = asset.WarrantyEndDate,
+            UnitCost = asset.UnitCost,
+        IsSensitive = asset.IsSensitive
+    };
+
+    private async Task<AssetFormViewModel> AddCategoryOptionsAsync(
+        AssetFormViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var categories = await _categoryService.GetCategoriesAsync(false, cancellationToken).ConfigureAwait(false);
+        if (model.CategoryId is int selectedCategoryId && categories.All(category => category.Id != selectedCategoryId))
+        {
+            var selectedCategory = await _categoryService.GetCategoryByIdAsync(selectedCategoryId, cancellationToken)
+                .ConfigureAwait(false);
+            if (selectedCategory is not null)
+            {
+                categories = categories.Append(selectedCategory).OrderBy(category => category.Name).ToList();
+            }
+        }
+        model.Categories = categories
+            .Select(category => new CategoryOptionViewModel { Id = category.Id, Name = category.Name })
+            .ToList();
+        return model;
+    }
+
+    private static AssetWriteData ToWriteData(AssetFormViewModel model) => new()
+    {
+        AssetTag = model.AssetTag,
+        Name = model.Name,
+        Description = model.Description,
+        CategoryId = model.CategoryId,
+        IsSerialized = model.IsSerialized,
+        QuantityOnHand = model.QuantityOnHand,
+        Status = model.Status,
+        Condition = model.Condition,
+        Location = model.Location,
+        PurchaseDate = model.PurchaseDate,
+        WarrantyEndDate = model.WarrantyEndDate,
+        UnitCost = model.UnitCost,
+        IsSensitive = model.IsSensitive
+    };
+
+    private void ValidateForm(AssetFormViewModel model)
+    {
+        if (!Statuses.Contains(model.Status, StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.Status), "Select a valid asset status.");
+        }
+
+        if (!Conditions.Contains(model.Condition, StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.Condition), "Select a valid asset condition.");
+        }
+
+        if (model.IsSerialized && model.QuantityOnHand != 1)
+        {
+            ModelState.AddModelError(nameof(model.QuantityOnHand), "Serialized assets must have a quantity of 1.");
+        }
+    }
+
+    private int? GetActorId()
+    {
+        return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId > 0
+            ? userId
+            : null;
+    }
+
+    private static AssetAssignmentViewModel ToAssignmentViewModel(AssetAssignmentRecord assignment) => new()
+    {
+        Id = assignment.Id,
+        AssetId = assignment.AssetId,
+        AssigneeUserId = assignment.AssigneeUserId,
+        AssignedByUserId = assignment.AssignedByUserId,
+        AssignedAt = assignment.AssignedAt,
+        ReturnedAt = assignment.ReturnedAt,
+        DueAt = assignment.DueAt,
+        Notes = assignment.Notes
+    };
+
+    private static AssetLifecycleEventViewModel ToLifecycleViewModel(AssetLifecycleEventData lifecycleEvent) => new()
+    {
+        Id = lifecycleEvent.Id ?? 0,
+        FromStatus = lifecycleEvent.FromStatus,
+        ToStatus = lifecycleEvent.ToStatus,
+        Condition = lifecycleEvent.Condition,
+        ActorUserId = lifecycleEvent.ActorUserId,
+        OccurredAt = lifecycleEvent.OccurredAt,
+        Reason = lifecycleEvent.Reason
+    };
+}

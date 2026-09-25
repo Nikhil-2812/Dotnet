@@ -1,0 +1,38 @@
+@model IList<AssetLifecycleEventViewModel>
+@{
+    var asset = (team_6_dotnet.Services.Assets.AssetSummary)ViewData["Asset"]!;
+    ViewData["Title"] = "Lifecycle history";
+}
+
+<div class="page-heading mb-4">
+    <a asp-action="Details" asp-route-id="@asset.Id" class="back-link">Back to asset</a>
+    <h1 class="mt-2">Lifecycle history</h1>
+    <p class="text-muted mb-0">@asset.Name <span class="ms-2">@asset.AssetTag</span></p>
+</div>
+
+<div class="timeline-panel">
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">No lifecycle events have been recorded.</p>
+    }
+    else
+    {
+        <ol class="asset-timeline">
+        @foreach (var item in Model)
+        {
+            <li>
+                <div class="timeline-date">@item.OccurredAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</div>
+                <div class="timeline-event">
+                    <strong>@(item.ToStatus ?? "Inventory update")</strong>
+                    @if (item.FromStatus is not null)
+                    {
+                        <span class="text-muted"> from @item.FromStatus</span>
+                    }
+                    <p class="mb-1 mt-1">@item.Reason</p>
+                    <span class="small text-muted">Condition: @(item.Condition ?? "Not recorded") · Actor: @(item.ActorUserId?.ToString() ?? "System")</span>
+                </div>
+            </li>
+        }
+        </ol>
+    }
+</div>

@@ -1,0 +1,47 @@
+@model IList<CategoryListItemViewModel>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Inventory structure</p>
+        <h1 class="mb-1">Categories</h1>
+        <p class="text-muted mb-0">Organize assets with consistent, reusable classifications.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Add category</a>
+</div>
+
+<div class="d-flex justify-content-end mb-3">
+    <a asp-action="Index" asp-route-includeInactive="false" class="btn btn-sm btn-outline-secondary">Active categories only</a>
+</div>
+
+<div class="asset-table-shell">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>ID</th><th>Category</th><th>Description</th><th>Assets</th><th>Status</th><th class="text-end"></th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-5">No categories found.</td></tr>
+            }
+            else
+            {
+                foreach (var category in Model)
+                {
+                    <tr>
+                        <td class="text-muted">@category.Id</td>
+                        <td><a asp-action="Details" asp-route-id="@category.Id" class="asset-name">@category.Name</a></td>
+                        <td>@(category.Description ?? "-")</td>
+                        <td>@category.AssetCount</td>
+                        <td><span class="status-pill @(category.IsActive ? "status-available" : "status-retired")">@(category.IsActive ? "Active" : "Inactive")</span></td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@category.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

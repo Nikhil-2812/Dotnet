@@ -1,0 +1,49 @@
+@model CategoryDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <a asp-action="Index" class="back-link">Back to categories</a>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+            <h1 class="mb-0">@Model.Name</h1>
+            <span class="status-pill @(Model.IsActive ? "status-available" : "status-retired")">@(Model.IsActive ? "Active" : "Inactive")</span>
+        </div>
+        <p class="text-muted mb-0 mt-1">Category ID @Model.Id</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+        @if (Model.IsActive)
+        {
+            <form asp-action="Deactivate" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-warning">Deactivate</button>
+            </form>
+        }
+        @if (Model.AssetCount == 0)
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Delete this category?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">Delete</button>
+            </form>
+        }
+    </div>
+</div>
+
+<section class="detail-panel narrow-shell">
+    <dl class="detail-grid mb-0">
+        <div><dt>Assets using category</dt><dd>@Model.AssetCount</dd></div>
+        <div><dt>Created</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+        <div><dt>Last updated</dt><dd>@Model.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+    </dl>
+    <div class="border-top mt-4 pt-3">
+        <dt>Description</dt>
+        <dd class="mb-0 mt-1">@(Model.Description ?? "No description provided.")</dd>
+    </div>
+</section>
+
+@if (Model.AssetCount > 0)
+{
+    <p class="small text-muted mt-3">This category cannot be deleted while assets depend on it. Deactivation preserves those relationships.</p>
+}

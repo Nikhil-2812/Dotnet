@@ -20,6 +20,8 @@ public class AssetListViewModel
 
     public bool AvailableOnly { get; set; }
 
+    public IList<CategoryOptionViewModel> Categories { get; set; } = new List<CategoryOptionViewModel>();
+
     public IList<AssetListItemViewModel> Items { get; set; } = new List<AssetListItemViewModel>();
 }
 
@@ -36,7 +38,6 @@ public class AssetListItemViewModel
 
     public int? CategoryId { get; set; }
 
-    /// <summary>Optional label when Categories can provide a name; not a Category entity.</summary>
     public string? CategoryName { get; set; }
 
     public string Status { get; set; } = string.Empty;

@@ -71,6 +71,8 @@ public sealed class AssetSummary
 
     public string Name { get; init; } = string.Empty;
 
+    public string? Description { get; init; }
+
     /// <summary>Foreign key only. Category entity belongs to the Categories module.</summary>
     public int? CategoryId { get; init; }
 
@@ -90,6 +92,12 @@ public sealed class AssetSummary
     public bool IsSensitive { get; init; }
 
     public string? Location { get; init; }
+
+    public DateTime? PurchaseDate { get; init; }
+
+    public DateTime? WarrantyEndDate { get; init; }
+
+    public decimal? UnitCost { get; init; }
 }
 
 /// <summary>
