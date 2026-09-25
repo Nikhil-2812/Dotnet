@@ -5,6 +5,8 @@ using team_6_dotnet.Services.Assets;
 using team_6_dotnet.Services.Categories;
 using team_6_dotnet.Services.Dashboard;
 using team_6_dotnet.Services.Reports;
+using team_6_dotnet.Services.Authentication;
+using team_6_dotnet.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +16,9 @@ builder.Configuration.AddApplicationAuthenticationConfiguration();
 builder.Services.AddApplicationAuthentication(builder.Configuration);
 
 builder.Services.TryAddSingleton<IInventoryPersistence, InMemoryInventoryPersistence>();
+builder.Services.TryAddSingleton<IUserPersistence, InMemoryUserPersistence>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAuthenticationUserStore, UserAuthenticationStore>();
 builder.Services.TryAddSingleton<ICategoryPersistence>(serviceProvider =>
     (ICategoryPersistence)serviceProvider.GetRequiredService<IInventoryPersistence>());
 builder.Services.AddScoped<IAssetLifecycleService, AssetLifecycleService>();

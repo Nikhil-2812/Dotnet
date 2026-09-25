@@ -1,0 +1,53 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace team_6_dotnet.ViewModels;
+
+public sealed class UserFormViewModel
+{
+    public int? Id { get; set; }
+
+    [Required, StringLength(80, MinimumLength = 3)]
+    [Display(Name = "Username")]
+    public string Username { get; set; } = string.Empty;
+
+    [Required, EmailAddress, StringLength(200)]
+    public string Email { get; set; } = string.Empty;
+
+    [DataType(DataType.Password)]
+    [StringLength(100, MinimumLength = 8)]
+    [Display(Name = "Password")]
+    public string? Password { get; set; }
+
+    [DataType(DataType.Password)]
+    [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
+    [Display(Name = "Confirm password")]
+    public string? ConfirmPassword { get; set; }
+
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class UserListItemViewModel
+{
+    public int Id { get; set; }
+
+    public string Username { get; set; } = string.Empty;
+
+    public string Email { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; }
+}
+
+public sealed class UserDetailsViewModel
+{
+    public int Id { get; set; }
+
+    public string Username { get; set; } = string.Empty;
+
+    public string Email { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+}
