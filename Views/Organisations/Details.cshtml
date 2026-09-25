@@ -1,0 +1,75 @@
+@model OrganisationDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <a asp-action="Index" class="back-link">Back to organisation</a>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+            <h1 class="mb-0">@Model.Name</h1>
+            <span class="status-pill @(Model.IsActive ? "status-available" : "status-retired")">@(Model.IsActive ? "Active" : "Inactive")</span>
+        </div>
+        <p class="text-muted mb-0 mt-1">Organisation code @Model.Code</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+        @if (Model.IsActive)
+        {
+            <form asp-action="Deactivate" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-warning">Deactivate</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Activate" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-success">Activate</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="detail-panel h-100">
+            <div class="panel-heading"><h2>Organisation profile</h2></div>
+            <dl class="detail-grid mb-0">
+                <div><dt>Name</dt><dd>@Model.Name</dd></div>
+                <div><dt>Code</dt><dd>@Model.Code</dd></div>
+                <div><dt>Created</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+                <div><dt>Last updated</dt><dd>@Model.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+            </dl>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="detail-panel h-100">
+            <div class="panel-heading"><h2>Contact</h2></div>
+            <dl class="mb-0">
+                <dt>Contact name</dt><dd>@(Model.ContactName ?? "Not set")</dd>
+                <dt>Email</dt><dd>@(Model.ContactEmail ?? "Not set")</dd>
+                <dt>Phone</dt><dd>@(Model.ContactPhone ?? "Not set")</dd>
+            </dl>
+        </section>
+    </div>
+</div>
+
+<section class="detail-panel mt-4">
+    <div class="panel-heading"><h2>Address</h2></div>
+    <address class="mb-0">
+        @if (!string.IsNullOrWhiteSpace(Model.AddressLine1))
+        {
+            @Model.AddressLine1<br />
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.AddressLine2))
+        {
+            @Model.AddressLine2<br />
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.City) || !string.IsNullOrWhiteSpace(Model.Region) || !string.IsNullOrWhiteSpace(Model.PostalCode))
+        {
+            @string.Join(", ", new[] { Model.City, Model.Region, Model.PostalCode }.Where(value => !string.IsNullOrWhiteSpace(value)))<br />
+        }
+        @(Model.Country ?? "Address not set")
+    </address>
+</section>
