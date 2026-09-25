@@ -2,9 +2,13 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using team_6_dotnet.Models.Notifications;
+using team_6_dotnet.Services.Audit;
 using team_6_dotnet.Services.Assets;
 using team_6_dotnet.Services.Categories;
 using team_6_dotnet.Services.Maintenance;
+using team_6_dotnet.Services.Notifications;
+using team_6_dotnet.Services.Users;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
@@ -23,24 +27,40 @@ public sealed class AssetsController : Controller
     private readonly IAssetLifecycleService _lifecycleService;
     private readonly ICategoryService _categoryService;
     private readonly IMaintenanceService _maintenanceService;
+    private readonly IAuditService _auditService;
+    private readonly INotificationService _notificationService;
+    private readonly IEmailService _emailService;
+    private readonly IUserService _userService;
 
     public AssetsController(
         IAssetService assetService,
         IAssetAssignmentService assignmentService,
         IAssetLifecycleService lifecycleService,
         ICategoryService categoryService,
-        IMaintenanceService maintenanceService)
+        IMaintenanceService maintenanceService,
+        IAuditService auditService,
+        INotificationService notificationService,
+        IEmailService emailService,
+        IUserService userService)
     {
         ArgumentNullException.ThrowIfNull(assetService);
         ArgumentNullException.ThrowIfNull(assignmentService);
         ArgumentNullException.ThrowIfNull(lifecycleService);
         ArgumentNullException.ThrowIfNull(categoryService);
         ArgumentNullException.ThrowIfNull(maintenanceService);
+        ArgumentNullException.ThrowIfNull(auditService);
+        ArgumentNullException.ThrowIfNull(notificationService);
+        ArgumentNullException.ThrowIfNull(emailService);
+        ArgumentNullException.ThrowIfNull(userService);
         _assetService = assetService;
         _assignmentService = assignmentService;
         _lifecycleService = lifecycleService;
         _categoryService = categoryService;
         _maintenanceService = maintenanceService;
+        _auditService = auditService;
+        _notificationService = notificationService;
+        _emailService = emailService;
+        _userService = userService;
     }
 
     [HttpGet]
@@ -143,11 +163,16 @@ public sealed class AssetsController : Controller
             return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
         }
 
+        var actorId = GetActorId();
+        if (actorId is null)
+        {
+            return Forbid();
+        }
+
+        int id;
         try
         {
-            var id = await _assetService.CreateAsync(ToWriteData(model), cancellationToken).ConfigureAwait(false);
-            TempData["SuccessMessage"] = "Asset created successfully.";
-            return RedirectToAction(nameof(Details), new { id });
+            id = await _assetService.CreateAsync(ToWriteData(model), cancellationToken).ConfigureAwait(false);
         }
         catch (ArgumentException ex)
         {
@@ -159,6 +184,11 @@ public sealed class AssetsController : Controller
             ModelState.AddModelError(string.Empty, ex.Message);
             return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
         }
+
+        await RecordAssetOperationAsync(actorId.Value, id, AuditActions.Create, "created", cancellationToken)
+            .ConfigureAwait(false);
+        TempData["SuccessMessage"] = "Asset created successfully.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]
@@ -181,11 +211,15 @@ public sealed class AssetsController : Controller
             return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
         }
 
+        var actorId = GetActorId();
+        if (actorId is null)
+        {
+            return Forbid();
+        }
+
         try
         {
             await _assetService.UpdateAsync(id, ToWriteData(model), cancellationToken).ConfigureAwait(false);
-            TempData["SuccessMessage"] = "Asset updated successfully.";
-            return RedirectToAction(nameof(Details), new { id });
         }
         catch (ArgumentException ex)
         {
@@ -197,6 +231,43 @@ public sealed class AssetsController : Controller
             ModelState.AddModelError(string.Empty, ex.Message);
             return View(await AddCategoryOptionsAsync(model, cancellationToken).ConfigureAwait(false));
         }
+
+        await RecordAssetOperationAsync(actorId.Value, id, AuditActions.Update, "updated", cancellationToken)
+            .ConfigureAwait(false);
+        TempData["SuccessMessage"] = "Asset updated successfully.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
+    {
+        var actorId = GetActorId();
+        if (actorId is null)
+        {
+            return Forbid();
+        }
+
+        var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (asset is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            await _assetService.RetireAsync(id, "Asset deleted.", cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        await RecordAssetOperationAsync(actorId.Value, id, AuditActions.Delete, "deleted", cancellationToken)
+            .ConfigureAwait(false);
+        TempData["SuccessMessage"] = "Asset deleted successfully.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -247,8 +318,6 @@ public sealed class AssetsController : Controller
                     Notes = model.Notes
                 },
                 cancellationToken).ConfigureAwait(false);
-            TempData["SuccessMessage"] = "Asset assigned successfully.";
-            return RedirectToAction(nameof(Details), new { id });
         }
         catch (ArgumentException ex)
         {
@@ -260,6 +329,11 @@ public sealed class AssetsController : Controller
             ModelState.AddModelError(string.Empty, ex.Message);
             return View(model);
         }
+
+        await RecordAssetOperationAsync(actorId.Value, id, AuditActions.Assignment, "assigned", cancellationToken)
+            .ConfigureAwait(false);
+        TempData["SuccessMessage"] = "Asset assigned successfully.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost]
@@ -460,6 +534,48 @@ public sealed class AssetsController : Controller
         return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId > 0
             ? userId
             : null;
+    }
+
+    private async Task RecordAssetOperationAsync(
+        int actorId,
+        int assetId,
+        string action,
+        string operation,
+        CancellationToken cancellationToken)
+    {
+        var actor = await _userService.GetUserByIdAsync(actorId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The authenticated user could not be found.");
+        var message = $"Asset {operation} successfully.";
+
+        await _auditService.RecordAsync(
+            new AuditWriteData
+            {
+                ActorUserId = actorId,
+                Action = action,
+                EntityType = "Asset",
+                EntityId = assetId,
+                Description = message
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        await _notificationService.CreateAsync(
+            new NotificationWriteData
+            {
+                UserId = actorId,
+                Title = $"Asset {operation}",
+                Message = message,
+                Type = "Information"
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        await _emailService.SendAsync(
+            new EmailMessage
+            {
+                To = actor.Email,
+                Subject = $"Asset {operation}",
+                Body = message
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static AssetAssignmentViewModel ToAssignmentViewModel(AssetAssignmentRecord assignment) => new()
