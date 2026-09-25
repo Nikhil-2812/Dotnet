@@ -1,0 +1,46 @@
+@model RolePermissionViewModel
+@{
+    ViewData["Title"] = "Assign permissions";
+}
+
+<div class="page-heading mb-4">
+    <a asp-action="Details" asp-route-id="@Model.RoleId" class="back-link">Back to role</a>
+    <h1 class="mt-2">Assign permissions</h1>
+    <p class="text-muted mb-0">Choose the permissions available to <strong>@Model.RoleName</strong>.</p>
+</div>
+
+<div class="form-shell">
+    <form asp-action="Permissions" asp-route-id="@Model.RoleId" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        @if (Model.IsSystemRole)
+        {
+            <div class="alert alert-info">System role permissions are fixed and cannot be changed.</div>
+        }
+        <div class="permission-grid">
+        @for (var index = 0; index < Model.Permissions.Count; index++)
+        {
+            var permission = Model.Permissions[index];
+            <label class="permission-option @(permission.IsActive ? string.Empty : "permission-option-muted")">
+                <input type="hidden" asp-for="Permissions[index].Id" />
+                <input asp-for="Permissions[index].Selected" class="form-check-input" disabled="@(Model.IsSystemRole ? "disabled" : null)" />
+                <span>
+                    <strong>@permission.Code</strong>
+                    <span class="d-block small text-muted">@permission.Description</span>
+                </span>
+            </label>
+        }
+        </div>
+        @if (!Model.IsSystemRole)
+        {
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save permissions</button>
+                <a asp-action="Details" asp-route-id="@Model.RoleId" class="btn btn-link">Cancel</a>
+            </div>
+        }
+        else
+        {
+            <a asp-action="Details" asp-route-id="@Model.RoleId" class="btn btn-link mt-3">Back to role</a>
+        }
+    </form>
+</div>

@@ -192,8 +192,43 @@ body {
   margin-bottom: .25rem;
 }
 
+.permission-grid {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.permission-option {
+  align-items: flex-start;
+  background: #f8fafb;
+  border: 1px solid #dce5ea;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.permission-option:hover {
+  border-color: #087f8c;
+}
+
+.permission-option-muted {
+  opacity: .65;
+}
+
+.permission-item {
+  background: #f8fafb;
+  border-left: 3px solid #087f8c;
+  padding: .75rem 1rem;
+}
+
 @media (max-width: 575px) {
   .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .permission-grid {
     grid-template-columns: 1fr;
   }
 

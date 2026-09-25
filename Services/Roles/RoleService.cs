@@ -30,6 +30,7 @@ public sealed class RoleService : IRoleService
         ArgumentNullException.ThrowIfNull(data);
 
         var name = NormalizeRequiredName(data.Name);
+        await EnsureUniqueNameAsync(name, null, cancellationToken).ConfigureAwait(false);
         var description = NormalizeDescription(data.Description);
         var now = DateTime.UtcNow;
 
@@ -52,7 +53,9 @@ public sealed class RoleService : IRoleService
         ArgumentNullException.ThrowIfNull(data);
 
         var role = await RequireRoleAsync(roleId, cancellationToken).ConfigureAwait(false);
-        role.Name = NormalizeRequiredName(data.Name);
+        var name = NormalizeRequiredName(data.Name);
+        await EnsureUniqueNameAsync(name, roleId, cancellationToken).ConfigureAwait(false);
+        role.Name = name;
         role.Description = NormalizeDescription(data.Description);
         role.IsSystemRole = data.IsSystemRole;
         role.IsActive = data.IsActive;
@@ -83,6 +86,18 @@ public sealed class RoleService : IRoleService
     {
         return await _persistence.GetRoleByIdAsync(roleId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"Role {roleId} was not found.");
+    }
+
+    private async Task EnsureUniqueNameAsync(
+        string name,
+        int? exceptRoleId,
+        CancellationToken cancellationToken)
+    {
+        var roles = await _persistence.GetRolesAsync(cancellationToken).ConfigureAwait(false);
+        if (roles.Any(role => role.Id != exceptRoleId && string.Equals(role.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException($"Role name '{name}' is already in use.");
+        }
     }
 
     private static string NormalizeRequiredName(string? name)

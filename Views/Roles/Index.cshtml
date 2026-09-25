@@ -1,0 +1,43 @@
+@model IList<RoleListItemViewModel>
+@{
+    ViewData["Title"] = "Roles";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Access control</p>
+        <h1 class="mb-1">Roles</h1>
+        <p class="text-muted mb-0">Define reusable access profiles for the application.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Add role</a>
+</div>
+
+<div class="asset-table-shell">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Role</th><th>Description</th><th>Permissions</th><th>Type</th><th>Status</th><th class="text-end"></th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-5">No roles found.</td></tr>
+            }
+            else
+            {
+                foreach (var role in Model)
+                {
+                    <tr>
+                        <td><a asp-action="Details" asp-route-id="@role.Id" class="asset-name">@role.Name</a></td>
+                        <td>@(role.Description.Length == 0 ? "-" : role.Description)</td>
+                        <td>@role.PermissionCount</td>
+                        <td>@(role.IsSystemRole ? "System" : "Custom")</td>
+                        <td><span class="status-pill @(role.IsActive ? "status-available" : "status-retired")">@(role.IsActive ? "Active" : "Inactive")</span></td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@role.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
