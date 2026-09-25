@@ -1,0 +1,34 @@
+@model team_6_dotnet.ViewModels.Audit.AuditDetailsViewModel
+@{
+    ViewData["Title"] = "Audit Entry";
+}
+
+<div class="page-heading mb-4">
+    <a asp-action="Index" class="back-link">Back to audit trail</a>
+    <h1 class="mt-2">Audit entry</h1>
+    <p class="text-muted mb-0">Entry #@Model.Id</p>
+</div>
+
+<section class="detail-panel">
+    <dl class="detail-grid mb-0">
+        <div><dt>Timestamp</dt><dd>@Model.Timestamp.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss")</dd></div>
+        <div><dt>Action</dt><dd>@Model.Action</dd></div>
+        <div><dt>Actor user ID</dt><dd>@(Model.ActorUserId?.ToString() ?? "System")</dd></div>
+        <div><dt>Outcome</dt><dd>@(Model.Succeeded ? "Successful" : "Failed")</dd></div>
+        <div><dt>Entity type</dt><dd>@(Model.EntityType ?? "Not set")</dd></div>
+        <div><dt>Entity ID</dt><dd>@(Model.EntityId?.ToString() ?? "Not set")</dd></div>
+        <div><dt>IP address</dt><dd>@(Model.IpAddress ?? "Not recorded")</dd></div>
+        <div><dt>Correlation ID</dt><dd>@(Model.CorrelationId ?? "Not recorded")</dd></div>
+    </dl>
+    <div class="border-top mt-4 pt-3">
+        <dt>Description</dt>
+        <dd class="mb-0 mt-1">@(Model.Description ?? "No description provided.")</dd>
+    </div>
+    @if (!Model.Succeeded && !string.IsNullOrWhiteSpace(Model.FailureReason))
+    {
+        <div class="border-top mt-4 pt-3">
+            <dt>Failure reason</dt>
+            <dd class="mb-0 mt-1 text-danger">@Model.FailureReason</dd>
+        </div>
+    }
+</section>

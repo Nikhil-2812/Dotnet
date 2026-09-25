@@ -1,0 +1,80 @@
+@model team_6_dotnet.ViewModels.Audit.AuditIndexViewModel
+@{
+    ViewData["Title"] = "Audit Trail";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Activity history</p>
+        <h1 class="mb-1">Audit trail</h1>
+        <p class="text-muted mb-0">Review application actions and their outcomes.</p>
+    </div>
+</div>
+
+<form method="get" class="asset-filter-panel mb-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="row g-3 align-items-end">
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="ActorUserId" class="form-label">User ID</label>
+            <input asp-for="ActorUserId" class="form-control" min="1" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="Action" class="form-label"></label>
+            <input asp-for="Action" class="form-control" placeholder="Create, Update..." />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="EntityType" class="form-label">Entity</label>
+            <input asp-for="EntityType" class="form-control" placeholder="Asset, User..." />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="EntityId" class="form-label">Entity ID</label>
+            <input asp-for="EntityId" class="form-control" min="1" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="FromDate" class="form-label">From</label>
+            <input asp-for="FromDate" class="form-control" type="date" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label asp-for="ToDate" class="form-label">To</label>
+            <input asp-for="ToDate" class="form-control" type="date" />
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+            <select asp-for="Succeeded" class="form-select w-auto">
+                <option value="">All outcomes</option>
+                <option value="true">Successful</option>
+                <option value="false">Failed</option>
+            </select>
+            <button type="submit" class="btn btn-outline-primary ms-auto">Apply filters</button>
+            <a asp-action="Index" class="btn btn-link">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="asset-table-shell">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Timestamp</th><th>Action</th><th>Entity</th><th>User</th><th>Outcome</th><th>Description</th><th class="text-end"></th></tr></thead>
+            <tbody>
+            @if (Model.Entries.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-5">No audit entries match these filters.</td></tr>
+            }
+            else
+            {
+                foreach (var entry in Model.Entries)
+                {
+                    <tr>
+                        <td class="small text-muted">@entry.Timestamp.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                        <td><strong>@entry.Action</strong></td>
+                        <td>@(entry.EntityType ?? "-") @(entry.EntityId?.ToString() ?? "")</td>
+                        <td>@(entry.ActorUserId?.ToString() ?? "System")</td>
+                        <td><span class="status-pill @(entry.Succeeded ? "status-available" : "status-retired")">@(entry.Succeeded ? "Success" : "Failed")</span></td>
+                        <td>@(entry.Description ?? entry.FailureReason ?? "-")</td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@entry.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

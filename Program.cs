@@ -10,6 +10,7 @@ using team_6_dotnet.Services.Users;
 using team_6_dotnet.Services.Roles;
 using team_6_dotnet.Services.Organisation;
 using team_6_dotnet.Services.Notifications;
+using team_6_dotnet.Services.Audit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,8 @@ builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.TryAddSingleton<INotificationPersistence, InMemoryNotificationPersistence>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddSingleton<IEmailService, InMemoryEmailService>();
+builder.Services.TryAddSingleton<IAuditPersistence, InMemoryAuditPersistence>();
+builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRolePermissionService, RolePermissionService>();
