@@ -24,7 +24,24 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-lg-4">
+        <section class="detail-panel h-100">
+            <div class="panel-heading"><h2>QR / asset ID</h2></div>
+            <div class="asset-identifier-card">
+                <div class="asset-code-label">Asset tag</div>
+                <div class="asset-code-value">@Model.AssetTag</div>
+                <div class="asset-code-subtext">Scan-ready inventory identifier</div>
+            </div>
+            @if (Model.Status == "UnderMaintenance")
+            {
+                <div class="maintenance-callout mt-3">
+                    <strong>Maintenance status</strong>
+                    <span>This asset is currently flagged for service and should not be assigned until cleared.</span>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-8">
         <section class="detail-panel h-100">
             <div class="panel-heading"><h2>Asset information</h2></div>
             <dl class="detail-grid mb-0">
