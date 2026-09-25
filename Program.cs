@@ -50,6 +50,25 @@ builder.Services.TryAddScoped<IReportService, ReportService>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+    var roleService = scope.ServiceProvider.GetRequiredService<IRoleService>();
+    var userRoleService = scope.ServiceProvider.GetRequiredService<IUserRoleService>();
+
+    var adminUser = (await userService.SearchAsync("admin").ConfigureAwait(false))
+        .FirstOrDefault(user => string.Equals(user.Username, "admin", StringComparison.OrdinalIgnoreCase));
+    var administratorRole = (await roleService.GetRolesAsync().ConfigureAwait(false))
+        .FirstOrDefault(role => string.Equals(role.Name, "Administrator", StringComparison.OrdinalIgnoreCase));
+
+    if (adminUser is not null
+        && administratorRole is not null
+        && !await userRoleService.HasRoleAsync(adminUser.Id, administratorRole.Id).ConfigureAwait(false))
+    {
+        await userRoleService.AssignRoleAsync(adminUser.Id, administratorRole.Id).ConfigureAwait(false);
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
