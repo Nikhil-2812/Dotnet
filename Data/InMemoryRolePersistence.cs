@@ -1,4 +1,5 @@
 using team_6_dotnet.Models.Roles;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Roles;
 
 namespace team_6_dotnet.Data;
@@ -175,6 +176,12 @@ public sealed class InMemoryRolePersistence : IRolePersistence
         cancellationToken.ThrowIfCancellationRequested();
         lock (_gate)
         {
+            if (_userRoles.Any(link => link.UserId == userRole.UserId && link.RoleId == userRole.RoleId))
+            {
+                throw new InvalidOperationException(
+                    $"Role {userRole.RoleId} is already assigned to user {userRole.UserId}.");
+            }
+
             userRole.Id = _nextUserRoleId++;
             _userRoles.Add(userRole);
             return Task.FromResult(userRole);
@@ -213,39 +220,178 @@ public sealed class InMemoryRolePersistence : IRolePersistence
 
     private void Seed()
     {
-        AddRole(new Role { Name = "Administrator", Description = "Full system administration access.", IsSystemRole = true });
-        AddRole(new Role { Name = "Inventory Manager", Description = "Manage inventory and asset operations." });
-        AddPermission(new Permission { Module = "Inventory", Resource = "Asset", Action = "View", Code = "Inventory.Asset.View", Description = "View inventory assets.", IsActive = true });
-        AddPermission(new Permission { Module = "Inventory", Resource = "Asset", Action = "Manage", Code = "Inventory.Asset.Manage", Description = "Create and update inventory assets.", IsActive = true });
-        AddPermission(new Permission { Module = "Users", Resource = "User", Action = "Manage", Code = "Users.User.Manage", Description = "Manage user accounts.", IsActive = true });
-        AddPermission(new Permission { Module = "Roles", Resource = "Role", Action = "Manage", Code = "Roles.Role.Manage", Description = "Manage roles and permissions.", IsActive = true });
-        AddRolePermission(new RolePermission { RoleId = 1, PermissionId = 1 });
-        AddRolePermission(new RolePermission { RoleId = 1, PermissionId = 2 });
-        AddRolePermission(new RolePermission { RoleId = 1, PermissionId = 3 });
-        AddRolePermission(new RolePermission { RoleId = 1, PermissionId = 4 });
-        AddRolePermission(new RolePermission { RoleId = 2, PermissionId = 1 });
-        AddRolePermission(new RolePermission { RoleId = 2, PermissionId = 2 });
+        var administrator = AddRole(new Role
+        {
+            Name = "Administrator",
+            Description = "Full system administration access.",
+            IsSystemRole = true
+        });
+        var inventoryManager = AddRole(new Role
+        {
+            Name = "Inventory Manager",
+            Description = "Manage inventory and asset operations."
+        });
+
+        var permissions = new Dictionary<string, Permission>(StringComparer.Ordinal)
+        {
+            [PermissionCodes.DashboardView] = AddPermission(new Permission
+            {
+                Module = "Dashboard",
+                Resource = "Dashboard",
+                Action = "View",
+                Code = PermissionCodes.DashboardView,
+                Description = "View dashboard analytics."
+            }),
+            [PermissionCodes.AssetView] = AddPermission(new Permission
+            {
+                Module = "Inventory",
+                Resource = "Asset",
+                Action = "View",
+                Code = PermissionCodes.AssetView,
+                Description = "View inventory assets."
+            }),
+            [PermissionCodes.AssetManage] = AddPermission(new Permission
+            {
+                Module = "Inventory",
+                Resource = "Asset",
+                Action = "Manage",
+                Code = PermissionCodes.AssetManage,
+                Description = "Create, update, assign, and manage asset lifecycle."
+            }),
+            [PermissionCodes.CategoryView] = AddPermission(new Permission
+            {
+                Module = "Inventory",
+                Resource = "Category",
+                Action = "View",
+                Code = PermissionCodes.CategoryView,
+                Description = "View asset categories."
+            }),
+            [PermissionCodes.CategoryManage] = AddPermission(new Permission
+            {
+                Module = "Inventory",
+                Resource = "Category",
+                Action = "Manage",
+                Code = PermissionCodes.CategoryManage,
+                Description = "Create and manage asset categories."
+            }),
+            [PermissionCodes.UserManage] = AddPermission(new Permission
+            {
+                Module = "Users",
+                Resource = "User",
+                Action = "Manage",
+                Code = PermissionCodes.UserManage,
+                Description = "Manage user accounts and role assignments."
+            }),
+            [PermissionCodes.RoleManage] = AddPermission(new Permission
+            {
+                Module = "Roles",
+                Resource = "Role",
+                Action = "Manage",
+                Code = PermissionCodes.RoleManage,
+                Description = "Manage roles and permissions."
+            }),
+            [PermissionCodes.OrganisationManage] = AddPermission(new Permission
+            {
+                Module = "Organisation",
+                Resource = "Organisation",
+                Action = "Manage",
+                Code = PermissionCodes.OrganisationManage,
+                Description = "Manage organisation records."
+            }),
+            [PermissionCodes.ReportView] = AddPermission(new Permission
+            {
+                Module = "Reports",
+                Resource = "Report",
+                Action = "View",
+                Code = PermissionCodes.ReportView,
+                Description = "View and export inventory reports."
+            }),
+            [PermissionCodes.AuditView] = AddPermission(new Permission
+            {
+                Module = "Audit",
+                Resource = "Log",
+                Action = "View",
+                Code = PermissionCodes.AuditView,
+                Description = "View the application audit trail."
+            }),
+            [PermissionCodes.MaintenanceView] = AddPermission(new Permission
+            {
+                Module = "Maintenance",
+                Resource = "Record",
+                Action = "View",
+                Code = PermissionCodes.MaintenanceView,
+                Description = "View maintenance records."
+            }),
+            [PermissionCodes.MaintenanceManage] = AddPermission(new Permission
+            {
+                Module = "Maintenance",
+                Resource = "Record",
+                Action = "Manage",
+                Code = PermissionCodes.MaintenanceManage,
+                Description = "Create and manage maintenance records."
+            }),
+            [PermissionCodes.TestEmail] = AddPermission(new Permission
+            {
+                Module = "Notifications",
+                Resource = "Email",
+                Action = "Test",
+                Code = PermissionCodes.TestEmail,
+                Description = "Use the local test email tools."
+            })
+        };
+
+        foreach (var permission in permissions.Values)
+        {
+            AddRolePermission(new RolePermission
+            {
+                RoleId = administrator.Id,
+                PermissionId = permission.Id
+            });
+        }
+
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryManager.Id,
+            PermissionId = permissions[PermissionCodes.AssetView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryManager.Id,
+            PermissionId = permissions[PermissionCodes.AssetManage].Id
+        });
+
+        AddUserRole(new UserRole { UserId = 1, RoleId = administrator.Id });
+        AddUserRole(new UserRole { UserId = 2, RoleId = inventoryManager.Id });
     }
 
-    private void AddRole(Role role)
+    private Role AddRole(Role role)
     {
         role.Id = _nextRoleId++;
         role.IsActive = true;
         role.CreatedAt = DateTime.UtcNow;
         role.UpdatedAt = role.CreatedAt;
         _roles.Add(role);
+        return role;
     }
 
-    private void AddPermission(Permission permission)
+    private Permission AddPermission(Permission permission)
     {
         permission.Id = _nextPermissionId++;
+        permission.IsActive = true;
         permission.CreatedAt = DateTime.UtcNow;
         _permissions.Add(permission);
+        return permission;
     }
 
     private void AddRolePermission(RolePermission rolePermission)
     {
         rolePermission.Id = _nextRolePermissionId++;
         _rolePermissions.Add(rolePermission);
+    }
+
+    private void AddUserRole(UserRole userRole)
+    {
+        userRole.Id = _nextUserRoleId++;
+        _userRoles.Add(userRole);
     }
 }

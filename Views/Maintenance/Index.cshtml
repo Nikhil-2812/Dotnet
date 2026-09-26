@@ -1,6 +1,7 @@
 @model MaintenanceListViewModel
 @{
     ViewData["Title"] = "Maintenance";
+    var canManageMaintenance = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.MaintenanceManage)).Succeeded;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -9,7 +10,10 @@
         <h1 class="mb-1">Maintenance</h1>
         <p class="text-muted mb-0">Track scheduled, in-progress, and completed asset maintenance work.</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">Create maintenance</a>
+    @if (canManageMaintenance)
+    {
+        <a asp-action="Create" class="btn btn-primary">Create maintenance</a>
+    }
 </div>
 
 <div class="asset-table-shell">

@@ -46,6 +46,12 @@ public class AssetListItemViewModel
 
     public int QuantityOnHand { get; set; }
 
+    public string? Location { get; set; }
+
+    public decimal? UnitCost { get; set; }
+
+    public DateTime? WarrantyEndDate { get; set; }
+
     public bool IsAvailable { get; set; }
 
     public bool IsLowStock { get; set; }

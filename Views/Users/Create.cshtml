@@ -18,6 +18,37 @@
             <a asp-action="Index" class="btn btn-link">Cancel</a>
         </div>
     </form>
+    <p class="form-text mt-3 mb-0">
+        <button type="button"
+                class="btn btn-link p-0 align-baseline"
+                data-bs-toggle="modal"
+                data-bs-target="#termsModal">
+            Terms &amp; Conditions
+        </button>
+    </p>
+</div>
+
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-describedby="termsModalDescription" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="termsModalLabel">Terms &amp; Conditions</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="termsModalDescription">
+                <p class="text-muted">Placeholder terms for review. Replace this content with your approved terms before production use.</p>
+                <h3 class="h6">Account use</h3>
+                <p>Accounts are intended for authorized use of the asset management application. Users are responsible for keeping their sign-in credentials private.</p>
+                <h3 class="h6">Acceptable use</h3>
+                <p>Use the application in accordance with your organization's policies and only access information needed for your role.</p>
+                <h3 class="h6">Updates</h3>
+                <p>These placeholder terms may be updated when the organization adopts its approved terms and conditions.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {

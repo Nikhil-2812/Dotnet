@@ -6,17 +6,28 @@
 <div class="page-heading mb-4">
     <a asp-action="Details" asp-route-id="@Model.AssetId" class="back-link">Back to asset</a>
     <h1 class="mt-2">Assign asset</h1>
-    <p class="text-muted mb-0"><strong>@Model.AssetName</strong> <span class="ms-2">@Model.AssetTag</span></p>
+    <p class="text-muted mb-0"><strong>@Model.AssetName</strong> <span class="ms-2">Asset tag: @Model.AssetTag</span></p>
 </div>
 
 <div class="form-shell narrow-shell">
+    <dl class="detail-grid asset-assignment-context mb-4">
+        <div>
+            <dt>Current status</dt>
+            <dd>@(Model.AssetStatus == "UnderMaintenance" ? "Under maintenance" : Model.AssetStatus ?? "Not available")</dd>
+        </div>
+        <div>
+            <dt>Current assignee</dt>
+            <dd>@(Model.CurrentAssigneeUserId is int currentUserId ? $"User #{currentUserId}" : "Unassigned")</dd>
+        </div>
+    </dl>
     <form asp-action="Assign" asp-route-id="@Model.AssetId" method="post">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
         <div class="mb-3">
-            <label asp-for="AssigneeUserId" class="form-label">Assignee user ID</label>
+            <label asp-for="AssigneeUserId" class="form-label">Target user ID</label>
             <input asp-for="AssigneeUserId" class="form-control" min="1" autofocus />
             <span asp-validation-for="AssigneeUserId" class="text-danger"></span>
+            <div class="form-text">Enter the target user's existing ID. The assignment service records the acting user and assignment time when submitted.</div>
         </div>
         <div class="mb-3">
             <label asp-for="DueAt" class="form-label">Due date</label>

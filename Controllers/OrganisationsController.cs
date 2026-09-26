@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Organisation;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.OrganisationManage)]
 public sealed class OrganisationsController : Controller
 {
     private readonly IOrganisationService _organisationService;

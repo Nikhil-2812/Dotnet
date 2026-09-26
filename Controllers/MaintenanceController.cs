@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Services.Assets;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Maintenance;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.MaintenanceView)]
 public sealed class MaintenanceController : Controller
 {
     private readonly IMaintenanceService _maintenanceService;
@@ -43,6 +44,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
     {
         var model = await BuildFormModelAsync(cancellationToken).ConfigureAwait(false);
@@ -50,6 +52,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MaintenanceFormViewModel model, CancellationToken cancellationToken = default)
     {
@@ -88,6 +91,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
     {
         var record = await _maintenanceService.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
@@ -100,6 +104,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, MaintenanceFormViewModel model, CancellationToken cancellationToken = default)
     {
@@ -139,6 +144,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Complete(int id, CancellationToken cancellationToken = default)
     {
@@ -156,6 +162,7 @@ public sealed class MaintenanceController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.MaintenanceManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
     {

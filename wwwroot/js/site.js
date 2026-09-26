@@ -1,4 +1,8 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+const sidebar = document.getElementById("appSidebar");
+const desktopLayout = window.matchMedia("(min-width: 768px)");
 
-// Write your JavaScript code.
+desktopLayout.addEventListener("change", (event) => {
+  if (event.matches && sidebar && window.bootstrap) {
+    window.bootstrap.Offcanvas.getInstance(sidebar)?.hide();
+  }
+});

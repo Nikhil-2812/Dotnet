@@ -1,11 +1,15 @@
 @model ReportsIndexViewModel
 @{
     ViewData["Title"] = "Reports";
+    var canViewReports = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.ReportView)).Succeeded;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">Reports</h1>
-    <a class="btn btn-outline-primary" asp-controller="Reports" asp-action="ExportAssetInventory">Export Asset Inventory CSV</a>
+    @if (canViewReports)
+    {
+        <a class="btn btn-outline-primary" asp-controller="Reports" asp-action="ExportAssetInventory">Export Asset Inventory CSV</a>
+    }
 </div>
 
 <div class="card mb-4">

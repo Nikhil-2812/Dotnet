@@ -87,6 +87,14 @@ public sealed class AssetService : IAssetService
         var assets = await _persistence.GetAssetsAsync(cancellationToken).ConfigureAwait(false);
         IEnumerable<Asset> query = assets;
 
+        if (!string.IsNullOrWhiteSpace(criteria.Query))
+        {
+            var term = criteria.Query.Trim();
+            query = query.Where(asset =>
+                asset.AssetTag.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || asset.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
         if (criteria.CategoryId is int categoryId)
         {
             query = query.Where(asset => asset.CategoryId == categoryId);

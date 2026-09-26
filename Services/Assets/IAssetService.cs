@@ -105,6 +105,8 @@ public sealed class AssetSummary
 /// </summary>
 public sealed class AssetFilterCriteria
 {
+    public string? Query { get; init; }
+
     public int? CategoryId { get; init; }
 
     public string? Status { get; init; }

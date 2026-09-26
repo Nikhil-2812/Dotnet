@@ -7,7 +7,7 @@ public class UserRole
 {
     public int Id { get; set; }
 
-    /// <summary>User ID from the Users module (not yet present).</summary>
+    /// <summary>User ID from the Users module.</summary>
     public int UserId { get; set; }
 
     public int RoleId { get; set; }

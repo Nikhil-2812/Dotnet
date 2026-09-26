@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Models.Notifications;
 using team_6_dotnet.Services.Audit;
 using team_6_dotnet.Services.Assets;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Categories;
 using team_6_dotnet.Services.Maintenance;
 using team_6_dotnet.Services.Notifications;
@@ -13,7 +14,7 @@ using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.AssetView)]
 public sealed class AssetsController : Controller
 {
     private static readonly string[] Statuses =
@@ -74,31 +75,18 @@ public sealed class AssetsController : Controller
         bool availableOnly = false,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AssetSummary> assets;
-        if (!string.IsNullOrWhiteSpace(query)
-            && string.IsNullOrWhiteSpace(status)
-            && string.IsNullOrWhiteSpace(condition)
-            && categoryId is null
-            && assigneeUserId is null
-            && !lowStockOnly
-            && !availableOnly)
-        {
-            assets = await _assetService.SearchAsync(query, cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            assets = await _assetService.FilterAsync(
-                new AssetFilterCriteria
-                {
-                    CategoryId = categoryId,
-                    Status = string.IsNullOrWhiteSpace(status) ? null : status,
-                    Condition = string.IsNullOrWhiteSpace(condition) ? null : condition,
-                    AssigneeUserId = assigneeUserId,
-                    LowStockOnly = lowStockOnly,
-                    AvailableOnly = availableOnly
-                },
-                cancellationToken).ConfigureAwait(false);
-        }
+        var assets = await _assetService.FilterAsync(
+            new AssetFilterCriteria
+            {
+                Query = query,
+                CategoryId = categoryId,
+                Status = string.IsNullOrWhiteSpace(status) ? null : status,
+                Condition = string.IsNullOrWhiteSpace(condition) ? null : condition,
+                AssigneeUserId = assigneeUserId,
+                LowStockOnly = lowStockOnly,
+                AvailableOnly = availableOnly
+            },
+            cancellationToken).ConfigureAwait(false);
 
         var items = new List<AssetListItemViewModel>(assets.Count);
         var categories = await _categoryService.GetCategoriesAsync(false, cancellationToken).ConfigureAwait(false);
@@ -119,6 +107,9 @@ public sealed class AssetsController : Controller
                 Status = asset.Status,
                 Condition = asset.Condition,
                 QuantityOnHand = asset.QuantityOnHand,
+                Location = asset.Location,
+                UnitCost = asset.UnitCost,
+                WarrantyEndDate = asset.WarrantyEndDate,
                 IsAvailable = availability.IsAvailable,
                 CurrentAssigneeUserId = asset.CurrentAssigneeUserId
             });
@@ -148,12 +139,14 @@ public sealed class AssetsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
     {
         return View(await AddCategoryOptionsAsync(new AssetFormViewModel(), cancellationToken).ConfigureAwait(false));
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AssetFormViewModel model, CancellationToken cancellationToken = default)
     {
@@ -192,6 +185,7 @@ public sealed class AssetsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
     {
         var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
@@ -201,6 +195,7 @@ public sealed class AssetsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, AssetFormViewModel model, CancellationToken cancellationToken = default)
     {
@@ -239,6 +234,7 @@ public sealed class AssetsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
     {
@@ -271,15 +267,24 @@ public sealed class AssetsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     public async Task<IActionResult> Assign(int id, CancellationToken cancellationToken = default)
     {
         var asset = await _assetService.GetAssetByIdAsync(id, cancellationToken).ConfigureAwait(false);
         return asset is null
             ? NotFound()
-            : View(new AssetAssignmentViewModel { AssetId = id, AssetTag = asset.AssetTag, AssetName = asset.Name });
+            : View(new AssetAssignmentViewModel
+            {
+                AssetId = id,
+                AssetTag = asset.AssetTag,
+                AssetName = asset.Name,
+                AssetStatus = asset.Status,
+                CurrentAssigneeUserId = asset.CurrentAssigneeUserId
+            });
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Assign(
         int id,
@@ -295,6 +300,8 @@ public sealed class AssetsController : Controller
 
         model.AssetTag = asset.AssetTag;
         model.AssetName = asset.Name;
+        model.AssetStatus = asset.Status;
+        model.CurrentAssigneeUserId = asset.CurrentAssigneeUserId;
         var actorId = GetActorId();
         if (actorId is null)
         {
@@ -337,6 +344,7 @@ public sealed class AssetsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.AssetManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Return(
         int id,
@@ -344,9 +352,17 @@ public sealed class AssetsController : Controller
         string? notes,
         CancellationToken cancellationToken = default)
     {
+        var actorId = GetActorId();
+        if (actorId is null)
+        {
+            return Forbid();
+        }
+
         try
         {
             await _assignmentService.ReturnAsync(id, assignmentId, notes, cancellationToken).ConfigureAwait(false);
+            await RecordAssetOperationAsync(actorId.Value, id, AuditActions.Return, "returned", cancellationToken)
+                .ConfigureAwait(false);
             TempData["SuccessMessage"] = "Asset returned successfully.";
         }
         catch (InvalidOperationException ex)
@@ -411,7 +427,8 @@ public sealed class AssetsController : Controller
         var availabilityTask = _assetService.GetAvailabilityAsync(id, cancellationToken);
         var assignmentsTask = _assignmentService.GetAssignmentHistoryAsync(id, cancellationToken);
         var lifecycleTask = _lifecycleService.GetHistoryAsync(id, cancellationToken);
-        await Task.WhenAll(availabilityTask, assignmentsTask, lifecycleTask).ConfigureAwait(false);
+        var maintenanceTask = _maintenanceService.GetForAssetAsync(id, cancellationToken);
+        await Task.WhenAll(availabilityTask, assignmentsTask, lifecycleTask, maintenanceTask).ConfigureAwait(false);
 
         var category = asset.CategoryId is int categoryId
             ? await _categoryService.GetCategoryByIdAsync(categoryId, cancellationToken).ConfigureAwait(false)
@@ -432,6 +449,9 @@ public sealed class AssetsController : Controller
             IsSerialized = asset.IsSerialized,
             QuantityOnHand = asset.QuantityOnHand,
             Location = asset.Location,
+            PurchaseDate = asset.PurchaseDate,
+            WarrantyEndDate = asset.WarrantyEndDate,
+            UnitCost = asset.UnitCost,
             CurrentAssigneeUserId = asset.CurrentAssigneeUserId,
             IsSensitive = asset.IsSensitive,
             Availability = new InventoryAvailabilityViewModel
@@ -453,7 +473,17 @@ public sealed class AssetsController : Controller
                 UnderMaintenance = smartIndicator.UnderMaintenance
             },
             AssignmentHistory = assignmentsTask.Result.Select(ToAssignmentViewModel).ToList(),
-            LifecycleHistory = lifecycleTask.Result.Select(ToLifecycleViewModel).ToList()
+            LifecycleHistory = lifecycleTask.Result.Select(ToLifecycleViewModel).ToList(),
+            MaintenanceHistory = maintenanceTask.Result.Select(record => new AssetMaintenanceViewModel
+            {
+                ScheduledDate = record.ScheduledDate,
+                CompletedDate = record.CompletedDate,
+                Status = record.Status,
+                Description = record.Description,
+                AssignedTo = record.AssignedTo,
+                Cost = record.Cost,
+                Notes = record.Notes
+            }).ToList()
         };
     }
 
@@ -462,15 +492,16 @@ public sealed class AssetsController : Controller
         Id = asset.Id,
         AssetTag = asset.AssetTag,
         Name = asset.Name,
+        Description = asset.Description,
         CategoryId = asset.CategoryId,
         IsSerialized = asset.IsSerialized,
         QuantityOnHand = asset.QuantityOnHand,
         Status = asset.Status,
         Condition = asset.Condition,
         Location = asset.Location,
-            PurchaseDate = asset.PurchaseDate,
-            WarrantyEndDate = asset.WarrantyEndDate,
-            UnitCost = asset.UnitCost,
+        PurchaseDate = asset.PurchaseDate,
+        WarrantyEndDate = asset.WarrantyEndDate,
+        UnitCost = asset.UnitCost,
         IsSensitive = asset.IsSensitive
     };
 

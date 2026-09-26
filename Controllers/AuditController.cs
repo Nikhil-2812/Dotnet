@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Services.Audit;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.ViewModels.Audit;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.AuditView)]
 public sealed class AuditController : Controller
 {
     private readonly IAuditService _auditService;

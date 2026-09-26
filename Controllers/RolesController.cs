@@ -1,29 +1,35 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Models.Roles;
+using team_6_dotnet.Services.Audit;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Roles;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.RoleManage)]
 public sealed class RolesController : Controller
 {
     private readonly IRoleService _roleService;
     private readonly IPermissionService _permissionService;
     private readonly IRolePermissionService _rolePermissionService;
+    private readonly IAuditService _auditService;
 
     public RolesController(
         IRoleService roleService,
         IPermissionService permissionService,
-        IRolePermissionService rolePermissionService)
+        IRolePermissionService rolePermissionService,
+        IAuditService auditService)
     {
         ArgumentNullException.ThrowIfNull(roleService);
         ArgumentNullException.ThrowIfNull(permissionService);
         ArgumentNullException.ThrowIfNull(rolePermissionService);
+        ArgumentNullException.ThrowIfNull(auditService);
         _roleService = roleService;
         _permissionService = permissionService;
         _rolePermissionService = rolePermissionService;
+        _auditService = auditService;
     }
 
     [HttpGet]
@@ -140,6 +146,14 @@ public sealed class RolesController : Controller
         {
             var selectedIds = model.Permissions.Where(permission => permission.Selected).Select(permission => permission.Id).ToArray();
             await _rolePermissionService.SetPermissionsAsync(id, selectedIds, cancellationToken).ConfigureAwait(false);
+            await _auditService.RecordAsync(new AuditWriteData
+            {
+                ActorUserId = GetCurrentUserId(),
+                Action = AuditActions.PermissionChange,
+                EntityType = "Role",
+                EntityId = id,
+                Description = $"Permissions updated for role {id}."
+            }, cancellationToken).ConfigureAwait(false);
             TempData["SuccessMessage"] = "Role permissions updated successfully.";
             return RedirectToAction(nameof(Details), new { id });
         }
@@ -285,4 +299,12 @@ public sealed class RolesController : Controller
         Description = permission.Description,
         IsActive = permission.IsActive
     };
+
+    private int GetCurrentUserId()
+    {
+        return int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId)
+               && userId > 0
+            ? userId
+            : throw new InvalidOperationException("Your authenticated user ID is unavailable.");
+    }
 }

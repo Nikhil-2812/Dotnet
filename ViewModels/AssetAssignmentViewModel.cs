@@ -15,6 +15,10 @@ public class AssetAssignmentViewModel
 
     public string? AssetName { get; set; }
 
+    public string? AssetStatus { get; set; }
+
+    public int? CurrentAssigneeUserId { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Enter a valid assignee user ID.")]
     public int AssigneeUserId { get; set; }
 

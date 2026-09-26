@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using team_6_dotnet.Models.Notifications;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Notifications;
 using team_6_dotnet.ViewModels;
 
@@ -81,9 +82,11 @@ public sealed class NotificationsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.TestEmail)]
     public IActionResult TestEmail() => View(new TestEmailViewModel());
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.TestEmail)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TestEmail(
         TestEmailViewModel model,
@@ -115,6 +118,7 @@ public sealed class NotificationsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.TestEmail)]
     public async Task<IActionResult> SentEmails(CancellationToken cancellationToken = default)
     {
         var emails = await _emailService.GetSentAsync(cancellationToken).ConfigureAwait(false);

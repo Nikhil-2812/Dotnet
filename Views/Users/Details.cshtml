@@ -1,6 +1,7 @@
 @model UserDetailsViewModel
 @{
     ViewData["Title"] = Model.Username;
+    var canManageUsers = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserManage)).Succeeded;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -12,31 +13,82 @@
         </div>
         <p class="text-muted mb-0 mt-1">User ID @Model.Id</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
-        @if (Model.IsActive)
-        {
-            <form asp-action="Deactivate" asp-route-id="@Model.Id" method="post">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-warning">Deactivate</button>
-            </form>
-        }
-        else
-        {
-            <form asp-action="Activate" asp-route-id="@Model.Id" method="post">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-success">Activate</button>
-            </form>
-        }
-    </div>
+    @if (canManageUsers)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+            @if (Model.IsActive)
+            {
+                <form asp-action="Deactivate" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-warning">Deactivate</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Activate" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-success">Activate</button>
+                </form>
+            }
+        </div>
+    }
 </div>
 
-<section class="detail-panel narrow-shell">
+<section class="detail-panel mb-4">
     <dl class="detail-grid mb-0">
         <div><dt>Username</dt><dd>@Model.Username</dd></div>
         <div><dt>Email</dt><dd>@Model.Email</dd></div>
         <div><dt>Created</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
         <div><dt>Last updated</dt><dd>@Model.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
     </dl>
-    <p class="small text-muted border-top mt-4 pt-3 mb-0">Role assignment is managed separately and is not part of User Management.</p>
+</section>
+
+<section class="detail-panel">
+    <div class="panel-heading">
+        <h2>Assigned roles</h2>
+    </div>
+    @if (Model.Roles.Count == 0)
+    {
+        <p class="text-muted">No roles are currently assigned.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-4">
+        @foreach (var role in Model.Roles)
+        {
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>@role.Name</span>
+                @if (canManageUsers)
+                {
+                    <form asp-action="RevokeRole" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="roleId" value="@role.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                    </form>
+                }
+            </li>
+        }
+        </ul>
+    }
+
+    @if (canManageUsers && Model.AvailableRoles.Count > 0)
+    {
+        <form asp-action="AssignRole" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-8">
+                <label for="roleId" class="form-label">Assign an existing role</label>
+                <select id="roleId" name="roleId" class="form-select" required>
+                    <option value="">Choose a role</option>
+                    @foreach (var role in Model.AvailableRoles.Where(option => Model.Roles.All(current => current.Id != option.Id)))
+                    {
+                        <option value="@role.Id">@role.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">Assign role</button>
+            </div>
+        </form>
+    }
 </section>

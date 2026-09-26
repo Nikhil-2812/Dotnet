@@ -50,4 +50,22 @@ public sealed class UserDetailsViewModel
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    public IList<UserRoleListItemViewModel> Roles { get; set; } = new List<UserRoleListItemViewModel>();
+
+    public IList<UserRoleOptionViewModel> AvailableRoles { get; set; } = new List<UserRoleOptionViewModel>();
+}
+
+public sealed class UserRoleListItemViewModel
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+}
+
+public sealed class UserRoleOptionViewModel
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
 }

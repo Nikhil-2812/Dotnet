@@ -49,6 +49,25 @@ public class AssetDetailsViewModel
     public IList<AssetAssignmentViewModel> AssignmentHistory { get; set; } = new List<AssetAssignmentViewModel>();
 
     public IList<AssetLifecycleEventViewModel> LifecycleHistory { get; set; } = new List<AssetLifecycleEventViewModel>();
+
+    public IList<AssetMaintenanceViewModel> MaintenanceHistory { get; set; } = new List<AssetMaintenanceViewModel>();
+}
+
+public class AssetMaintenanceViewModel
+{
+    public DateTime ScheduledDate { get; set; }
+
+    public DateTime? CompletedDate { get; set; }
+
+    public string Status { get; set; } = string.Empty;
+
+    public string Description { get; set; } = string.Empty;
+
+    public string? AssignedTo { get; set; }
+
+    public decimal? Cost { get; set; }
+
+    public string? Notes { get; set; }
 }
 
 /// <summary>

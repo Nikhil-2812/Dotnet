@@ -1,91 +1,288 @@
-﻿<!DOCTYPE html>
+﻿@inject IAuthorizationService AuthorizationService
+@using team_6_dotnet.Services.Authorization
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - team_6_dotnet</title>
+    <title>@ViewData["Title"] - Asset360</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/team_6_dotnet.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">team_6_dotnet</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="icon-dashboard" viewBox="0 0 24 24">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
+            <rect x="13.5" y="10.5" width="7" height="10" rx="1.5" />
+            <rect x="3.5" y="12.5" width="7" height="8" rx="1.5" />
+        </symbol>
+        <symbol id="icon-assets" viewBox="0 0 24 24">
+            <path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z" />
+            <path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21m-4.1-11.9 8.2-4.5" />
+        </symbol>
+        <symbol id="icon-categories" viewBox="0 0 24 24">
+            <path d="M4 4.5h6.5v6.5H4zM13.5 4.5H20v6.5h-6.5zM4 14h6.5v6.5H4zM13.5 14H20v6.5h-6.5z" />
+        </symbol>
+        <symbol id="icon-users" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.25" />
+            <path d="M3.5 20v-1.4a5.5 5.5 0 0 1 11 0V20h-11Zm12-14.9a3.2 3.2 0 0 1 0 6.1m2.8 3a4.8 4.8 0 0 1 2.2 4.1V20h-3" />
+        </symbol>
+        <symbol id="icon-roles" viewBox="0 0 24 24">
+            <path d="M12 3 20 6v5.4c0 4.5-3.1 7.8-8 9.6-4.9-1.8-8-5.1-8-9.6V6l8-3Z" />
+            <path d="m8.5 12 2.2 2.2 4.8-4.8" />
+        </symbol>
+        <symbol id="icon-organisation" viewBox="0 0 24 24">
+            <path d="M4 20V7.5L12 4l8 3.5V20H4Z" />
+            <path d="M8 9h1m6 0h1M8 12.5h1m6 0h1M10 20v-4h4v4" />
+        </symbol>
+        <symbol id="icon-maintenance" viewBox="0 0 24 24">
+            <path d="M14.7 6.1a5 5 0 0 0-6.6 6.6L3.5 17.3a2.2 2.2 0 0 0 3.1 3.1l4.6-4.6a5 5 0 0 0 6.6-6.6l-3.1 3.1-3.1-3.1 3.1-3.1Z" />
+        </symbol>
+        <symbol id="icon-bell" viewBox="0 0 24 24">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12h4" />
+        </symbol>
+        <symbol id="icon-reports" viewBox="0 0 24 24">
+            <path d="M5 3.5h9l5 5V20.5H5z" />
+            <path d="M14 3.5v5h5M8.5 15.5h7m-7 3h7m-7-6h3" />
+        </symbol>
+        <symbol id="icon-audit" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m16.5 16.5 4 4M11 7v4l2.5 1.5" />
+        </symbol>
+        <symbol id="icon-menu" viewBox="0 0 24 24">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+        </symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24">
+            <path d="m6 6 12 12M18 6 6 18" />
+        </symbol>
+        <symbol id="icon-user" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+        </symbol>
+    </svg>
+
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        bool IsCurrentNavigation(string controller) =>
+            string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase);
+        var displayName = User.Identity?.Name;
+        var canViewDashboard = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.DashboardView)).Succeeded;
+        var canViewAssets = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.AssetView)).Succeeded;
+        var canViewCategories = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.CategoryView)).Succeeded;
+        var canManageUsers = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserManage)).Succeeded;
+        var canManageRoles = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.RoleManage)).Succeeded;
+        var canManageOrganisation = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.OrganisationManage)).Succeeded;
+        var canViewReports = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.ReportView)).Succeeded;
+        var canViewAudit = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.AuditView)).Succeeded;
+        var canViewMaintenance = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.MaintenanceView)).Succeeded;
+    }
+
+    <div class="app-shell">
+        <aside class="app-sidebar offcanvas offcanvas-start" tabindex="-1" id="appSidebar" aria-labelledby="sidebarBrandName">
+            <div class="offcanvas-header app-sidebar-mobile-header">
+                <a class="brand-lockup" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Asset360 home">
+                    <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="Asset360 mark">
+                        <rect x="1" y="1" width="38" height="38" rx="10" fill="#eaf5f4" />
+                        <path d="M11 15.1 20 10l9 5.1v9.8L20 30l-9-5.1v-9.8Z" fill="none" stroke="#123b50" stroke-width="2" stroke-linejoin="round" />
+                        <path d="m11.5 15.4 8.5 4.8 8.5-4.8M20 20.2v9" fill="none" stroke="#123b50" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="20" cy="20.2" r="2.2" fill="#168477" />
+                        <path d="M29.6 10.7a13 13 0 0 1 2.2 16.1M10.4 29.3a13 13 0 0 1-2.2-16.1" fill="none" stroke="#168477" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                    <span class="brand-copy">
+                        <span class="brand-name" id="sidebarBrandName">Asset360</span>
+                        <span class="brand-tagline">Asset &amp; Inventory Management</span>
+                    </span>
+                </a>
+                <button type="button" class="btn-icon sidebar-close" data-bs-dismiss="offcanvas" aria-label="Close navigation">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-close"></use></svg>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Assets" asp-action="Index">Assets</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">Users</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Roles" asp-action="Index">Roles</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Organisations" asp-action="Index">Organisation</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Notifications" asp-action="Index">Notifications</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Maintenance" asp-action="Index">Maintenance</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Audit" asp-action="Index">Audit</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Index">Reports</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (TempData["SuccessMessage"] is string successMessage)
-            {
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    @successMessage
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+            <div class="offcanvas-body app-sidebar-body">
+                <a class="brand-lockup app-sidebar-desktop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Asset360 home">
+                    <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="Asset360 mark">
+                        <rect x="1" y="1" width="38" height="38" rx="10" fill="#eaf5f4" />
+                        <path d="M11 15.1 20 10l9 5.1v9.8L20 30l-9-5.1v-9.8Z" fill="none" stroke="#123b50" stroke-width="2" stroke-linejoin="round" />
+                        <path d="m11.5 15.4 8.5 4.8 8.5-4.8M20 20.2v9" fill="none" stroke="#123b50" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="20" cy="20.2" r="2.2" fill="#168477" />
+                        <path d="M29.6 10.7a13 13 0 0 1 2.2 16.1M10.4 29.3a13 13 0 0 1-2.2-16.1" fill="none" stroke="#168477" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                    <span class="brand-copy">
+                        <span class="brand-name">Asset360</span>
+                        <span class="brand-tagline">Asset &amp; Inventory Management</span>
+                    </span>
+                </a>
+
+                <nav class="sidebar-navigation" aria-label="Main navigation">
+                    @if (canViewDashboard || canViewAssets || canViewCategories || canViewMaintenance || canViewReports)
+                    {
+                    <div class="nav-group">
+                        <p class="nav-group-label">Main</p>
+                        @if (canViewDashboard)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Dashboard") ? "active" : string.Empty)" asp-controller="Dashboard" asp-action="Index" aria-current="@(IsCurrentNavigation("Dashboard") ? "page" : null)" aria-label="Dashboard" title="Dashboard" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg><span class="nav-link-label">Dashboard</span>
+                        </a>
+                        }
+                        @if (canViewAssets)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Assets") ? "active" : string.Empty)" asp-controller="Assets" asp-action="Index" aria-current="@(IsCurrentNavigation("Assets") ? "page" : null)" aria-label="Assets" title="Assets" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-assets"></use></svg><span class="nav-link-label">Assets</span>
+                        </a>
+                        }
+                        @if (canViewCategories)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Categories") ? "active" : string.Empty)" asp-controller="Categories" asp-action="Index" aria-current="@(IsCurrentNavigation("Categories") ? "page" : null)" aria-label="Categories" title="Categories" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-categories"></use></svg><span class="nav-link-label">Categories</span>
+                        </a>
+                        }
+                        @if (canViewMaintenance)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Maintenance") ? "active" : string.Empty)" asp-controller="Maintenance" asp-action="Index" aria-current="@(IsCurrentNavigation("Maintenance") ? "page" : null)" aria-label="Maintenance" title="Maintenance" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-maintenance"></use></svg><span class="nav-link-label">Maintenance</span>
+                        </a>
+                        }
+                        @if (canViewReports)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Reports") ? "active" : string.Empty)" asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrentNavigation("Reports") ? "page" : null)" aria-label="Reports" title="Reports" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-reports"></use></svg><span class="nav-link-label">Reports</span>
+                        </a>
+                        }
+                    </div>
+                    }
+                    @if (canManageUsers || canManageRoles || canManageOrganisation)
+                    {
+                    <div class="nav-group">
+                        <p class="nav-group-label">Administration</p>
+                        @if (canManageUsers)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Users") ? "active" : string.Empty)" asp-controller="Users" asp-action="Index" aria-current="@(IsCurrentNavigation("Users") ? "page" : null)" aria-label="Users" title="Users" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"></use></svg><span class="nav-link-label">Users</span>
+                        </a>
+                        }
+                        @if (canManageRoles)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Roles") ? "active" : string.Empty)" asp-controller="Roles" asp-action="Index" aria-current="@(IsCurrentNavigation("Roles") ? "page" : null)" aria-label="Roles and permissions" title="Roles &amp; Permissions" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-roles"></use></svg><span class="nav-link-label">Roles &amp; Permissions</span>
+                        </a>
+                        }
+                        @if (canManageOrganisation)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Organisations") ? "active" : string.Empty)" asp-controller="Organisations" asp-action="Index" aria-current="@(IsCurrentNavigation("Organisations") ? "page" : null)" aria-label="Organisation" title="Organisation" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-organisation"></use></svg><span class="nav-link-label">Organisation</span>
+                        </a>
+                        }
+                    </div>
+                    }
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                    <div class="nav-group">
+                        <p class="nav-group-label">Activity</p>
+                        @if (canViewAudit)
+                        {
+                        <a class="sidebar-link @(IsCurrentNavigation("Audit") ? "active" : string.Empty)" asp-controller="Audit" asp-action="Index" aria-current="@(IsCurrentNavigation("Audit") ? "page" : null)" aria-label="Audit trail" title="Audit trail" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-audit"></use></svg><span class="nav-link-label">Audit trail</span>
+                        </a>
+                        }
+                        <a class="sidebar-link @(IsCurrentNavigation("Notifications") ? "active" : string.Empty)" asp-controller="Notifications" asp-action="Index" aria-current="@(IsCurrentNavigation("Notifications") ? "page" : null)" aria-label="Notifications" title="Notifications" data-bs-dismiss="offcanvas">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg><span class="nav-link-label">Notifications</span>
+                        </a>
+                    </div>
+                    }
+                </nav>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="sidebar-account">
+                        <span class="account-avatar" aria-hidden="true">
+                            <svg class="ui-icon"><use href="#icon-user"></use></svg>
+                        </span>
+                        <span class="account-copy">
+                            <span class="account-name">@(string.IsNullOrWhiteSpace(displayName) ? "Signed in" : displayName)</span>
+                            <span class="account-caption">Account</span>
+                        </span>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="account-logout-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="account-logout" aria-label="Sign out" title="Sign out">Sign out</button>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <a class="sidebar-link sidebar-login-link" asp-controller="Account" asp-action="Login" aria-label="Log in" title="Log in" data-bs-dismiss="offcanvas">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-user"></use></svg><span class="nav-link-label">Log in</span>
+                    </a>
+                }
+            </div>
+        </aside>
+
+        <div class="app-workspace">
+            <header class="app-header">
+                <div class="header-leading">
+                    <button type="button" class="btn-icon mobile-menu-button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-menu"></use></svg>
+                    </button>
+                    <a class="mobile-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Asset360 home">
+                        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+                            <rect x="1" y="1" width="38" height="38" rx="10" fill="#eaf5f4" />
+                            <path d="M11 15.1 20 10l9 5.1v9.8L20 30l-9-5.1v-9.8Z" fill="none" stroke="#123b50" stroke-width="2" stroke-linejoin="round" />
+                            <path d="m11.5 15.4 8.5 4.8 8.5-4.8M20 20.2v9" fill="none" stroke="#123b50" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle cx="20" cy="20.2" r="2.2" fill="#168477" />
+                            <path d="M29.6 10.7a13 13 0 0 1 2.2 16.1M10.4 29.3a13 13 0 0 1-2.2-16.1" fill="none" stroke="#168477" stroke-width="1.7" stroke-linecap="round" />
+                        </svg>
+                        <span>Asset360</span>
+                    </a>
+                    <span class="header-page-title">@ViewData["Title"]</span>
                 </div>
-            }
-            @if (TempData["ErrorMessage"] is string errorMessage)
-            {
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    @errorMessage
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <div class="header-actions">
+                    <a class="header-notifications" asp-controller="Notifications" asp-action="Index" aria-label="Open notifications">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+                        <span>Notifications</span>
+                    </a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="header-account" title="@(string.IsNullOrWhiteSpace(displayName) ? "Signed in" : displayName)">
+                            <span class="account-avatar" aria-hidden="true"><svg class="ui-icon"><use href="#icon-user"></use></svg></span>
+                            <span class="header-account-name">@(string.IsNullOrWhiteSpace(displayName) ? "Account" : displayName)</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <a class="header-login" asp-controller="Account" asp-action="Login">Log in</a>
+                    }
                 </div>
-            }
-            @RenderBody()
-        </main>
+            </header>
+
+            <main role="main" class="app-main">
+                <div class="app-content">
+                    @if (TempData["SuccessMessage"] is string successMessage)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @successMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] is string errorMessage)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @errorMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @RenderBody()
+                </div>
+            </main>
+
+            <footer class="app-footer">
+                <span>Asset360 &middot; Asset &amp; Inventory Management</span>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </footer>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - team_6_dotnet - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

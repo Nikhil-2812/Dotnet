@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Categories;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize]
+[Authorize(Policy = PermissionCodes.CategoryView)]
 public sealed class CategoriesController : Controller
 {
     private readonly ICategoryService _categoryService;
@@ -31,9 +32,11 @@ public sealed class CategoriesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     public IActionResult Create() => View(new CategoryFormViewModel());
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CategoryFormViewModel model, CancellationToken cancellationToken = default)
     {
@@ -61,6 +64,7 @@ public sealed class CategoriesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
     {
         var category = await _categoryService.GetCategoryByIdAsync(id, cancellationToken).ConfigureAwait(false);
@@ -68,6 +72,7 @@ public sealed class CategoriesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
@@ -99,6 +104,7 @@ public sealed class CategoriesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken = default)
     {
@@ -116,6 +122,7 @@ public sealed class CategoriesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCodes.CategoryManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
     {

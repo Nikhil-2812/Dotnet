@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using team_6_dotnet.Data;
 using team_6_dotnet.Extensions;
@@ -12,12 +13,14 @@ using team_6_dotnet.Services.Organisation;
 using team_6_dotnet.Services.Notifications;
 using team_6_dotnet.Services.Audit;
 using team_6_dotnet.Services.Maintenance;
+using team_6_dotnet.Services.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Configuration.AddApplicationAuthenticationConfiguration();
+builder.Configuration.AddEnvironmentVariables();
 builder.Services.AddApplicationAuthentication(builder.Configuration);
 
 builder.Services.TryAddSingleton<IInventoryPersistence, InMemoryInventoryPersistence>();
@@ -47,6 +50,15 @@ builder.Services.AddScoped<IAssetAssignmentService, AssetAssignmentService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.TryAddScoped<IDashboardService, DashboardService>();
 builder.Services.TryAddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permissionCode in PermissionCodes.All)
+    {
+        options.AddPolicy(permissionCode, policy =>
+            policy.AddRequirements(new PermissionRequirement(permissionCode)));
+    }
+});
 
 var app = builder.Build();
 

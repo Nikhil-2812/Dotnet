@@ -1,10 +1,13 @@
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using team_6_dotnet.Services.Authorization;
 using team_6_dotnet.Services.Reports;
 using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
+[Authorize(Policy = PermissionCodes.ReportView)]
 public sealed class ReportsController : Controller
 {
     private readonly IReportService _reportService;

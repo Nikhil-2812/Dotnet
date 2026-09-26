@@ -1,182 +1,241 @@
 @model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
+    var canManageAssets = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.AssetManage)).Succeeded;
+    var canViewAssets = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.AssetView)).Succeeded;
+    var canViewCategories = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.CategoryView)).Succeeded;
+    var canViewMaintenance = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.MaintenanceView)).Succeeded;
+    var canViewReports = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.ReportView)).Succeeded;
+    var otherStatusCount = Model.AssetsByStatus
+        .Where(row => row.Status is not "Available" and not "Assigned")
+        .Sum(row => row.Count);
 }
 
-<h1 class="mb-4">Dashboard</h1>
-
-<div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                    <div>
-                        <p class="eyebrow mb-1">Operations</p>
-                        <h2 class="h5 mb-0">Quick access</h2>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a asp-controller="Assets" asp-action="Index" class="btn btn-primary btn-sm">Assets</a>
-                    <a asp-controller="Categories" asp-action="Index" class="btn btn-outline-primary btn-sm">Categories</a>
-                    <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary btn-sm">Users</a>
-                    <a asp-controller="Roles" asp-action="Index" class="btn btn-outline-primary btn-sm">Roles</a>
-                    <a asp-controller="Notifications" asp-action="Index" class="btn btn-outline-primary btn-sm">Notifications</a>
-                    <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-primary btn-sm">Reports</a>
-                </div>
-            </div>
-        </div>
+<div class="dashboard-heading">
+    <div>
+        <p class="eyebrow mb-1">Overview</p>
+        <h1 class="mb-1">Dashboard</h1>
+        <p class="text-muted mb-0">An overview of your asset and inventory operations.</p>
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Total Assets</h5>
-                <p class="display-6 mb-0">@Model.TotalAssets</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Available Assets</h5>
-                <p class="display-6 mb-0">@Model.AvailableAssets</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Assigned Assets</h5>
-                <p class="display-6 mb-0">@Model.AssignedAssets</p>
-            </div>
-        </div>
-    </div>
+    @if (canManageAssets)
+    {
+        <a asp-controller="Assets" asp-action="Create" class="btn btn-primary dashboard-primary-action">Add asset</a>
+    }
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Assets by Status</div>
-            <div class="card-body p-0">
-                <table class="table table-striped table-sm mb-0">
+<section class="dashboard-kpis" aria-label="Asset summary">
+    <article class="dashboard-kpi dashboard-kpi-total">
+        <span class="dashboard-kpi-label">Total assets</span>
+        <strong class="dashboard-kpi-value">@Model.TotalAssets</strong>
+        <span class="dashboard-kpi-note">Asset records</span>
+    </article>
+    <article class="dashboard-kpi">
+        <span class="dashboard-kpi-label">Available</span>
+        <strong class="dashboard-kpi-value">@Model.AvailableAssets</strong>
+        <span class="dashboard-kpi-note">Asset records</span>
+    </article>
+    <article class="dashboard-kpi">
+        <span class="dashboard-kpi-label">Assigned</span>
+        <strong class="dashboard-kpi-value">@Model.AssignedAssets</strong>
+        <span class="dashboard-kpi-note">Asset records</span>
+    </article>
+    <article class="dashboard-kpi">
+        <span class="dashboard-kpi-label">Other statuses</span>
+        <strong class="dashboard-kpi-value">@otherStatusCount</strong>
+        <span class="dashboard-kpi-note">Maintenance, reserved, retired or lost</span>
+    </article>
+</section>
+
+<div class="dashboard-section-grid">
+    <section class="dashboard-panel" aria-labelledby="dashboardStatusTitle">
+        <div class="dashboard-panel-heading">
+            <div>
+                <h2 id="dashboardStatusTitle">Asset status</h2>
+                <p>Records grouped by their current status</p>
+            </div>
+        </div>
+        @if (Model.AssetsByStatus.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <p class="mb-1">No asset status data available.</p>
+                <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+            </div>
+        }
+        else
+        {
+            <ul class="dashboard-status-list">
+                @foreach (var row in Model.AssetsByStatus)
+                {
+                    var label = row.Status == "UnderMaintenance"
+                        ? "Under maintenance"
+                        : row.Status;
+                    <li class="dashboard-status-row">
+                        <span class="dashboard-status-label">
+                            <span class="dashboard-status-marker status-marker-@row.Status.ToLowerInvariant()" aria-hidden="true"></span>
+                            @label
+                        </span>
+                        <strong>@row.Count</strong>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="dashboard-panel" aria-labelledby="dashboardCategoryTitle">
+        <div class="dashboard-panel-heading">
+            <div>
+                <h2 id="dashboardCategoryTitle">Assets by category</h2>
+                <p>Asset records by category ID</p>
+            </div>
+            @if (canViewCategories)
+            {
+                <a asp-controller="Categories" asp-action="Index" class="dashboard-panel-link">Manage categories</a>
+            }
+        </div>
+        @if (Model.AssetsByCategoryId.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <p class="mb-1">No category data available.</p>
+                @if (canManageAssets)
+                {
+                    <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table dashboard-table mb-0">
                     <thead>
                         <tr>
-                            <th>Status</th>
-                            <th class="text-end">Count</th>
+                            <th scope="col">Category ID</th>
+                            <th scope="col" class="text-end">Asset records</th>
                         </tr>
                     </thead>
                     <tbody>
-                    @if (Model.AssetsByStatus.Count == 0)
+                    @foreach (var row in Model.AssetsByCategoryId)
                     {
-                        <tr><td colspan="2">No data</td></tr>
-                    }
-                    else
-                    {
-                        foreach (var row in Model.AssetsByStatus)
-                        {
-                            <tr>
-                                <td>@row.Status</td>
-                                <td class="text-end">@row.Count</td>
-                            </tr>
-                        }
+                        <tr>
+                            <td>@(row.CategoryId?.ToString() ?? "Uncategorized")</td>
+                            <td class="text-end">@row.Count</td>
+                        </tr>
                     }
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Assets by Category ID</div>
-            <div class="card-body p-0">
-                <table class="table table-striped table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Category ID</th>
-                            <th class="text-end">Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @if (Model.AssetsByCategoryId.Count == 0)
-                    {
-                        <tr><td colspan="2">No data</td></tr>
-                    }
-                    else
-                    {
-                        foreach (var row in Model.AssetsByCategoryId)
-                        {
-                            <tr>
-                                <td>@(row.CategoryId?.ToString() ?? "(none)")</td>
-                                <td class="text-end">@row.Count</td>
-                            </tr>
-                        }
-                    }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Assets by Location</div>
-            <div class="card-body p-0">
-                <table class="table table-striped table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Location</th>
-                            <th class="text-end">Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @if (Model.AssetsByLocation.Count == 0)
-                    {
-                        <tr><td colspan="2">No data</td></tr>
-                    }
-                    else
-                    {
-                        foreach (var row in Model.AssetsByLocation)
-                        {
-                            <tr>
-                                <td>@(row.Location ?? "(none)")</td>
-                                <td class="text-end">@row.Count</td>
-                            </tr>
-                        }
-                    }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Monthly Asset Additions</div>
-            <div class="card-body p-0">
-                <table class="table table-striped table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Year</th>
-                            <th>Month</th>
-                            <th class="text-end">Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @if (Model.MonthlyAssetAdditions.Count == 0)
-                    {
-                        <tr><td colspan="3">No data</td></tr>
-                    }
-                    else
-                    {
-                        foreach (var row in Model.MonthlyAssetAdditions)
-                        {
-                            <tr>
-                                <td>@row.Year</td>
-                                <td>@row.Month</td>
-                                <td class="text-end">@row.Count</td>
-                            </tr>
-                        }
-                    }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+        }
+    </section>
 </div>
+
+<div class="dashboard-section-grid dashboard-section-grid-secondary">
+    <section class="dashboard-panel" aria-labelledby="dashboardLocationTitle">
+        <div class="dashboard-panel-heading">
+            <div>
+                <h2 id="dashboardLocationTitle">Assets by location</h2>
+                <p>Asset records by recorded location</p>
+            </div>
+        </div>
+        @if (Model.AssetsByLocation.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <p class="mb-1">No location data available.</p>
+                @if (canManageAssets)
+                {
+                    <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table dashboard-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Location</th>
+                            <th scope="col" class="text-end">Asset records</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in Model.AssetsByLocation)
+                    {
+                        <tr>
+                            <td>@(row.Location ?? "Not specified")</td>
+                            <td class="text-end">@row.Count</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="dashboard-panel" aria-labelledby="dashboardMonthlyTitle">
+        <div class="dashboard-panel-heading">
+            <div>
+                <h2 id="dashboardMonthlyTitle">Monthly asset additions</h2>
+                <p>New asset records by calendar month</p>
+            </div>
+        </div>
+        @if (Model.MonthlyAssetAdditions.Count == 0)
+        {
+            <div class="dashboard-empty-state">
+                <p class="mb-1">No asset additions available yet.</p>
+                @if (canManageAssets)
+                {
+                    <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table dashboard-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Month</th>
+                            <th scope="col" class="text-end">Asset records</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in Model.MonthlyAssetAdditions)
+                    {
+                        <tr>
+                            <td>@($"{System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(row.Month)} {row.Year}")</td>
+                            <td class="text-end">@row.Count</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<section class="dashboard-quick-actions" aria-labelledby="dashboardQuickActionsTitle">
+    <div>
+        <h2 id="dashboardQuickActionsTitle">Quick actions</h2>
+        <p>Shortcuts to your inventory workflows</p>
+    </div>
+    <div class="dashboard-action-links">
+        @if (canManageAssets)
+        {
+            <a asp-controller="Assets" asp-action="Create" class="btn btn-primary">Add asset</a>
+        }
+        @if (canViewAssets)
+        {
+            <a asp-controller="Assets" asp-action="Index" class="btn btn-outline-primary">View assets</a>
+        }
+        @if (canViewCategories)
+        {
+            <a asp-controller="Categories" asp-action="Index" class="btn btn-outline-secondary">Manage categories</a>
+        }
+        @if (canViewMaintenance)
+        {
+            <a asp-controller="Maintenance" asp-action="Index" class="btn btn-outline-secondary">Maintenance</a>
+        }
+        @if (canViewReports)
+        {
+            <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-secondary">Reports</a>
+        }
+    </div>
+</section>
