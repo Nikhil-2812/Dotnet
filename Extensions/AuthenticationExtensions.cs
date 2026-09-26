@@ -1,10 +1,12 @@
 using System.Text;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using team_6_dotnet.Services.Authentication;
+using team_6_dotnet.Services.Users;
 
 namespace team_6_dotnet.Extensions;
 
@@ -42,7 +44,8 @@ public static class AuthenticationExtensions
 
     public static IServiceCollection AddApplicationAuthentication(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool requireStrongSigningKey = false)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -57,6 +60,12 @@ public static class AuthenticationExtensions
             || string.IsNullOrWhiteSpace(jwtOptions.Audience))
         {
             throw new InvalidOperationException("Jwt Key, Issuer, and Audience must be configured.");
+        }
+
+        if (requireStrongSigningKey && Encoding.UTF8.GetByteCount(jwtOptions.Key) < 32)
+        {
+            throw new InvalidOperationException(
+                "Jwt:Key must contain at least 32 UTF-8 bytes outside Development. Configure it through a trusted external secret provider.");
         }
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key));
@@ -97,6 +106,39 @@ public static class AuthenticationExtensions
                         }
 
                         return Task.CompletedTask;
+                    },
+                    OnTokenValidated = async context =>
+                    {
+                        var userIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                        if (!int.TryParse(userIdValue, out var userId) || userId <= 0)
+                        {
+                            context.Fail("The authenticated user could not be identified.");
+                            return;
+                        }
+
+                        try
+                        {
+                            var userService = context.HttpContext.RequestServices.GetRequiredService<IUserService>();
+                            var user = await userService
+                                .GetUserByIdAsync(userId, context.HttpContext.RequestAborted)
+                                .ConfigureAwait(false);
+                            if (user is null || !user.IsActive)
+                            {
+                                context.Fail("The user account is unavailable.");
+                            }
+                        }
+                        catch (OperationCanceledException) when (context.HttpContext.RequestAborted.IsCancellationRequested)
+                        {
+                            throw;
+                        }
+                        catch (Exception ex)
+                        {
+                            var logger = context.HttpContext.RequestServices
+                                .GetRequiredService<ILoggerFactory>()
+                                .CreateLogger("JwtAccountValidation");
+                            logger.LogError(ex, "Failed to validate the active state for user {UserId}.", userId);
+                            context.Fail("The user account could not be validated.");
+                        }
                     },
                     OnChallenge = context =>
                     {

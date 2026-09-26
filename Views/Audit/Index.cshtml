@@ -19,8 +19,22 @@
             <input asp-for="ActorUserId" class="form-control" min="1" />
         </div>
         <div class="col-sm-6 col-lg-2">
-            <label asp-for="Action" class="form-label"></label>
-            <input asp-for="Action" class="form-control" placeholder="Create, Update..." />
+            <label asp-for="ActionFilter" class="form-label">Action</label>
+            <select asp-for="ActionFilter" class="form-select">
+                <option value="">All Actions</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Login">Login</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Logout">Logout</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.PasswordChange">Password Changed</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Create">Create</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Update">Update</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Delete">Delete</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Assignment">Assignment</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Return">Return</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.StatusChange">Status Changed</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.RoleChange">Role Changed</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.PermissionChange">Permission Changed</option>
+                <option value="@team_6_dotnet.Services.Audit.AuditActions.Administrative">Administrative</option>
+            </select>
         </div>
         <div class="col-sm-6 col-lg-2">
             <label asp-for="EntityType" class="form-label">Entity</label>

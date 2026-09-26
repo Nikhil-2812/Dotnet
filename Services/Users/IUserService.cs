@@ -13,6 +13,12 @@ public interface IUserService
 
     Task UpdateAsync(int userId, UserWriteData data, CancellationToken cancellationToken = default);
 
+    Task<bool> ChangePasswordAsync(
+        int userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default);
+
     Task ActivateAsync(int userId, CancellationToken cancellationToken = default);
 
     Task DeactivateAsync(int userId, CancellationToken cancellationToken = default);

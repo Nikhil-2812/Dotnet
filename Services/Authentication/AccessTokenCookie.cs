@@ -9,7 +9,7 @@ public static class AccessTokenCookie
 {
     public const string Name = "access_token";
 
-    public static CookieOptions Create(TimeSpan lifetime)
+    public static CookieOptions Create()
     {
         return new CookieOptions
         {
@@ -17,14 +17,14 @@ public static class AccessTokenCookie
             Secure = true,
             SameSite = SameSiteMode.Strict,
             Path = "/",
-            IsEssential = true,
-            MaxAge = lifetime
+            IsEssential = true
         };
     }
 
     public static CookieOptions CreatePersistent(TimeSpan lifetime)
     {
-        var options = Create(lifetime);
+        var options = Create();
+        options.MaxAge = lifetime;
         options.Expires = DateTimeOffset.UtcNow.Add(lifetime);
         return options;
     }

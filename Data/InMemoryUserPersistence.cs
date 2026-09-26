@@ -1,4 +1,5 @@
 using team_6_dotnet.Models.Users;
+using team_6_dotnet.Services.Authentication;
 using team_6_dotnet.Services.Users;
 
 namespace team_6_dotnet.Data;
@@ -19,7 +20,7 @@ public sealed class InMemoryUserPersistence : IUserPersistence
         {
             Username = "admin",
             Email = "admin@example.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("ChangeMe123!"),
+            PasswordHash = PasswordHashing.Hash("ChangeMe123!"),
             IsActive = true,
             CreatedAt = now,
             UpdatedAt = now
@@ -28,7 +29,7 @@ public sealed class InMemoryUserPersistence : IUserPersistence
         {
             Username = "inventory.user",
             Email = "inventory.user@example.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("ChangeMe123!"),
+            PasswordHash = PasswordHashing.Hash("ChangeMe123!"),
             IsActive = true,
             CreatedAt = now,
             UpdatedAt = now

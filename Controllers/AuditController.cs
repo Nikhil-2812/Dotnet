@@ -20,7 +20,7 @@ public sealed class AuditController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(
         int? actorUserId,
-        string? action,
+        string? actionFilter,
         string? entityType,
         int? entityId,
         DateTime? fromDate,
@@ -44,7 +44,7 @@ public sealed class AuditController : Controller
                 new AuditQueryCriteria
                 {
                     ActorUserId = actorUserId,
-                    Action = action,
+                    Action = actionFilter,
                     EntityType = entityType,
                     EntityId = entityId,
                     FromUtc = fromDate,
@@ -57,7 +57,7 @@ public sealed class AuditController : Controller
             {
                 Entries = records.Select(ToListItem).ToList(),
                 ActorUserId = actorUserId,
-                Action = action,
+                ActionFilter = actionFilter,
                 EntityType = entityType,
                 EntityId = entityId,
                 FromDate = fromDate?.ToLocalTime().Date,
@@ -71,7 +71,7 @@ public sealed class AuditController : Controller
             return View(new AuditIndexViewModel
             {
                 ActorUserId = actorUserId,
-                Action = action,
+                ActionFilter = actionFilter,
                 EntityType = entityType,
                 EntityId = entityId,
                 FromDate = fromDate?.ToLocalTime().Date,

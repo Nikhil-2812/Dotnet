@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using team_6_dotnet.Models.Users;
+using team_6_dotnet.Services.Authentication;
 
 namespace team_6_dotnet.Services.Users;
 
@@ -58,7 +59,7 @@ public sealed class UserService : IUserService
         {
             Username = username,
             Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            PasswordHash = PasswordHashing.Hash(password),
             IsActive = data.IsActive,
             CreatedAt = now,
             UpdatedAt = now
@@ -80,11 +81,31 @@ public sealed class UserService : IUserService
         user.IsActive = data.IsActive;
         if (!string.IsNullOrWhiteSpace(data.Password))
         {
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(RequirePassword(data.Password));
+            user.PasswordHash = PasswordHashing.Hash(RequirePassword(data.Password));
         }
 
         user.UpdatedAt = DateTime.UtcNow;
         await _persistence.UpdateUserAsync(user, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> ChangePasswordAsync(
+        int userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(currentPassword);
+        var validatedNewPassword = RequirePassword(newPassword);
+        var user = await RequireUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (!user.IsActive || !PasswordHashing.Verify(currentPassword, user.PasswordHash))
+        {
+            return false;
+        }
+
+        user.PasswordHash = PasswordHashing.Hash(validatedNewPassword);
+        user.UpdatedAt = DateTime.UtcNow;
+        await _persistence.UpdateUserAsync(user, cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public Task ActivateAsync(int userId, CancellationToken cancellationToken = default)

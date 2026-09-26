@@ -8,7 +8,7 @@ public sealed class AuditIndexViewModel
 
     public int? ActorUserId { get; set; }
 
-    public string? Action { get; set; }
+    public string? ActionFilter { get; set; }
 
     public string? EntityType { get; set; }
 

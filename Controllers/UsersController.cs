@@ -147,6 +147,11 @@ public sealed class UsersController : Controller
         try
         {
             var id = await _userService.CreateAsync(ToWriteData(model), cancellationToken).ConfigureAwait(false);
+            await RecordUserEventAsync(
+                id,
+                AuditActions.Create,
+                "User account created.",
+                cancellationToken).ConfigureAwait(false);
             TempData["SuccessMessage"] = "User created successfully.";
             return RedirectToAction(nameof(Details), new { id });
         }
@@ -185,6 +190,11 @@ public sealed class UsersController : Controller
         try
         {
             await _userService.UpdateAsync(id, ToWriteData(model), cancellationToken).ConfigureAwait(false);
+            await RecordUserEventAsync(
+                id,
+                AuditActions.Update,
+                "User account details updated.",
+                cancellationToken).ConfigureAwait(false);
             TempData["SuccessMessage"] = "User updated successfully.";
             return RedirectToAction(nameof(Details), new { id });
         }
@@ -230,6 +240,11 @@ public sealed class UsersController : Controller
                 await _userService.DeactivateAsync(id, cancellationToken).ConfigureAwait(false);
             }
 
+            await RecordUserEventAsync(
+                id,
+                AuditActions.StatusChange,
+                isActive ? "User account activated." : "User account deactivated.",
+                cancellationToken).ConfigureAwait(false);
             TempData["SuccessMessage"] = isActive
                 ? "User activated successfully."
                 : "User deactivated successfully.";
@@ -330,6 +345,22 @@ public sealed class UsersController : Controller
             EntityId = userId,
             Description = $"Role {roleId} {change} for user {userId}."
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    private Task RecordUserEventAsync(
+        int userId,
+        string action,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        return _auditService.RecordAsync(new AuditWriteData
+        {
+            ActorUserId = GetCurrentUserId(),
+            Action = action,
+            EntityType = "User",
+            EntityId = userId,
+            Description = description
+        }, cancellationToken);
     }
 
     private int GetCurrentUserId()

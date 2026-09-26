@@ -21,10 +21,21 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Configuration.AddApplicationAuthenticationConfiguration();
 builder.Configuration.AddEnvironmentVariables();
-builder.Services.AddApplicationAuthentication(builder.Configuration);
+builder.Services.AddApplicationAuthentication(
+    builder.Configuration,
+    requireStrongSigningKey:
+        !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"));
 
 builder.Services.TryAddSingleton<IInventoryPersistence, InMemoryInventoryPersistence>();
-builder.Services.TryAddSingleton<IUserPersistence, InMemoryUserPersistence>();
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.TryAddSingleton<IUserPersistence, InMemoryUserPersistence>();
+}
+else
+{
+    throw new InvalidOperationException(
+        "InMemoryUserPersistence is development/test infrastructure. Configure a durable IUserPersistence before running outside Development or Testing.");
+}
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthenticationUserStore, UserAuthenticationStore>();
 builder.Services.TryAddSingleton<IRolePersistence, InMemoryRolePersistence>();

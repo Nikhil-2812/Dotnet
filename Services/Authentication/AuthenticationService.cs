@@ -50,13 +50,13 @@ public sealed class AuthenticationService : IAuthenticationService
         if (!VerifyPassword(password, user.PasswordHash))
         {
             _logger.LogInformation("Login failed: invalid password for user {UserId}.", user.UserId);
-            return AuthenticationResult.InvalidCredentials();
+            return AuthenticationResult.InvalidCredentials(user.UserId);
         }
 
         if (!user.IsActive)
         {
             _logger.LogInformation("Login rejected: inactive user {UserId}.", user.UserId);
-            return AuthenticationResult.InactiveAccount();
+            return AuthenticationResult.InactiveAccount(user.UserId);
         }
 
         var roleNames = await _roleLookup
@@ -65,24 +65,14 @@ public sealed class AuthenticationService : IAuthenticationService
 
         var token = _jwtTokenService.CreateToken(user, roleNames);
         _logger.LogInformation("Login succeeded for user {UserId}.", user.UserId);
-        return AuthenticationResult.Success(token);
+        return AuthenticationResult.Success(token, user.UserId);
     }
 
     private bool VerifyPassword(string password, string passwordHash)
     {
-        if (string.IsNullOrEmpty(passwordHash))
-        {
-            return false;
-        }
-
-        try
-        {
-            return BCrypt.Net.BCrypt.Verify(password, passwordHash);
-        }
-        catch (Exception)
-        {
-            _logger.LogWarning("Password verification failed because the stored hash is invalid.");
-            return false;
-        }
+        return PasswordHashing.Verify(
+            password,
+            passwordHash,
+            () => _logger.LogWarning("Password verification failed because the stored hash is invalid."));
     }
 }

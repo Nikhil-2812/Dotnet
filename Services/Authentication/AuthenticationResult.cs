@@ -8,12 +8,26 @@ public sealed class AuthenticationResult
 
     public string? ErrorMessage { get; private init; }
 
-    public static AuthenticationResult Success(string token) =>
-        new() { Succeeded = true, Token = token };
+    public int? UserId { get; private init; }
 
-    public static AuthenticationResult InvalidCredentials() =>
-        new() { ErrorMessage = "Invalid username/email or password." };
+    public string? FailureReason { get; private init; }
 
-    public static AuthenticationResult InactiveAccount() =>
-        new() { ErrorMessage = "Your account is inactive. Contact the administrator." };
+    public static AuthenticationResult Success(string token, int userId) =>
+        new() { Succeeded = true, Token = token, UserId = userId };
+
+    public static AuthenticationResult InvalidCredentials(int? userId = null) =>
+        new()
+        {
+            UserId = userId,
+            ErrorMessage = "Invalid username/email or password.",
+            FailureReason = "InvalidCredentials"
+        };
+
+    public static AuthenticationResult InactiveAccount(int userId) =>
+        new()
+        {
+            UserId = userId,
+            ErrorMessage = "Your account is inactive. Contact the administrator.",
+            FailureReason = "InactiveAccount"
+        };
 }

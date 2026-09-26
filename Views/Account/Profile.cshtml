@@ -1,0 +1,31 @@
+@model AccountProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="page-heading mb-4">
+    <p class="text-muted text-uppercase small fw-semibold mb-1">Account</p>
+    <h1>My Profile</h1>
+    <p class="text-muted mb-0">View your Asset360 account information.</p>
+</div>
+
+<section class="detail-panel">
+    <dl class="detail-grid mb-0">
+        <div><dt>Username</dt><dd>@Model.Username</dd></div>
+        <div><dt>Email</dt><dd>@Model.Email</dd></div>
+        <div>
+            <dt>Account status</dt>
+            <dd>
+                <span class="status-pill @(Model.IsActive ? "status-available" : "status-retired")">
+                    @(Model.IsActive ? "Active" : "Inactive")
+                </span>
+            </dd>
+        </div>
+        <div><dt>Account created</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</dd></div>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <a asp-action="ChangePassword" class="btn btn-primary">Change password</a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Back to dashboard</a>
+    </div>
+</section>

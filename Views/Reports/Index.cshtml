@@ -170,8 +170,7 @@
                         foreach (var row in Model.MonthlyAdditions)
                         {
                             <tr>
-                                <td>@row.Year</td>
-                                <td>@row.Month</td>
+                                <td colspan="2">@($"{System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(row.Month)} {row.Year}")</td>
                                 <td class="text-end">@row.Count</td>
                             </tr>
                         }
