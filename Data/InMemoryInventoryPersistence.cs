@@ -302,7 +302,7 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICateg
             CreatedAt = new DateTime(2026, 1, 12, 0, 0, 0, DateTimeKind.Utc),
             UpdatedAt = new DateTime(2026, 1, 12, 0, 0, 0, DateTimeKind.Utc)
         });
-        Add(new Asset
+        var assignedMonitor = new Asset
         {
             AssetTag = "AST-002",
             Name = "Monitor",
@@ -315,7 +315,8 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICateg
             CurrentAssigneeUserId = 2,
             CreatedAt = new DateTime(2026, 1, 20, 0, 0, 0, DateTimeKind.Utc),
             UpdatedAt = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc)
-        });
+        };
+        Add(assignedMonitor);
         Add(new Asset
         {
             AssetTag = "AST-003",
@@ -381,5 +382,31 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICateg
             CreatedAt = new DateTime(2026, 6, 22, 0, 0, 0, DateTimeKind.Utc),
             UpdatedAt = new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Utc)
         });
+
+        var assignedAt = assignedMonitor.UpdatedAt;
+        var assignment = new AssetAssignment
+        {
+            Asset = assignedMonitor,
+            AssetId = assignedMonitor.Id,
+            AssigneeUserId = 2,
+            AssignedByUserId = 1,
+            AssignedAt = assignedAt
+        };
+        assignment.Id = _nextAssignmentId++;
+        _assignments.Add(assignment);
+
+        var lifecycleEvent = new AssetLifecycleEvent
+        {
+            Asset = assignedMonitor,
+            AssetId = assignedMonitor.Id,
+            FromStatus = AssetStatus.Available,
+            ToStatus = AssetStatus.Assigned,
+            Condition = assignedMonitor.Condition,
+            ActorUserId = 1,
+            OccurredAt = assignedAt,
+            Reason = "Seeded development assignment."
+        };
+        lifecycleEvent.Id = _nextLifecycleEventId++;
+        _lifecycleEvents.Add(lifecycleEvent);
     }
 }
