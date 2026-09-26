@@ -71,7 +71,7 @@
 
         <div class="login-form-content">
             <p class="login-form-eyebrow">Secure workspace access</p>
-            <h2 id="loginHeading">Welcome back</h2>
+            <h2 id="loginHeading">Sign In</h2>
             <p class="login-form-intro">Sign in to continue to your Asset360 workspace.</p>
 
             <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="login-form">
@@ -103,6 +103,9 @@
 
                 <button type="submit" class="btn btn-primary login-submit">Sign In</button>
             </form>
+            <p class="mt-4 mb-0 text-center">
+                Don&#39;t have an account? <a asp-controller="Account" asp-action="Register" class="fw-semibold">Register</a>
+            </p>
         </div>
 
         <p class="login-security-note">

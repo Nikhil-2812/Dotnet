@@ -39,11 +39,30 @@ public sealed class UserService : IUserService
         {
             Id = user.Id,
             Username = user.Username,
+            FullName = user.FullName,
             Email = user.Email,
             IsActive = user.IsActive,
             CreatedAt = user.CreatedAt,
             UpdatedAt = user.UpdatedAt
         };
+    }
+
+    public async Task<bool> UsernameExistsAsync(
+        string username,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedUsername = NormalizeUsername(username);
+        return await _persistence.GetUserByUsernameAsync(normalizedUsername, cancellationToken).ConfigureAwait(false)
+            is not null;
+    }
+
+    public async Task<bool> EmailExistsAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+        return await _persistence.GetUserByEmailAsync(normalizedEmail, cancellationToken).ConfigureAwait(false)
+            is not null;
     }
 
     public async Task<int> CreateAsync(UserWriteData data, CancellationToken cancellationToken = default)
@@ -58,6 +77,7 @@ public sealed class UserService : IUserService
         var user = new User
         {
             Username = username,
+            FullName = NormalizeFullName(data.FullName),
             Email = email,
             PasswordHash = PasswordHashing.Hash(password),
             IsActive = data.IsActive,
@@ -77,6 +97,7 @@ public sealed class UserService : IUserService
         await EnsureUniqueAsync(username, email, userId, cancellationToken).ConfigureAwait(false);
 
         user.Username = username;
+        user.FullName = NormalizeFullName(data.FullName);
         user.Email = email;
         user.IsActive = data.IsActive;
         if (!string.IsNullOrWhiteSpace(data.Password))
@@ -155,9 +176,15 @@ public sealed class UserService : IUserService
     {
         Id = user.Id,
         Username = user.Username,
+        FullName = user.FullName,
         Email = user.Email,
         IsActive = user.IsActive
     };
+
+    private static string NormalizeFullName(string? fullName)
+    {
+        return fullName?.Trim() ?? string.Empty;
+    }
 
     private static string NormalizeUsername(string? username)
     {

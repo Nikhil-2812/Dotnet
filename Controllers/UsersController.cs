@@ -260,6 +260,7 @@ public sealed class UsersController : Controller
     private static UserWriteData ToWriteData(UserFormViewModel model) => new()
     {
         Username = model.Username,
+        FullName = model.FullName,
         Email = model.Email,
         Password = model.Password,
         IsActive = model.IsActive
@@ -268,6 +269,7 @@ public sealed class UsersController : Controller
     private static UserFormViewModel ToFormModel(UserDetails user) => new()
     {
         Id = user.Id,
+        FullName = user.FullName,
         Username = user.Username,
         Email = user.Email,
         IsActive = user.IsActive
@@ -277,6 +279,7 @@ public sealed class UsersController : Controller
     {
         Id = user.Id,
         Username = user.Username,
+        FullName = user.FullName,
         Email = user.Email,
         IsActive = user.IsActive
     };
@@ -292,6 +295,7 @@ public sealed class UsersController : Controller
         return new UserDetailsViewModel
         {
             Id = user.Id,
+            FullName = user.FullName,
             Username = user.Username,
             Email = user.Email,
             IsActive = user.IsActive,

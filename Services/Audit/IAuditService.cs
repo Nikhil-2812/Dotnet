@@ -33,6 +33,7 @@ public static class AuditActions
     public const string DeleteAttempt = "DeleteAttempt";
     public const string Delete = "Delete";
     public const string Login = "Login";
+    public const string Register = "Register";
     public const string Logout = "Logout";
     public const string PasswordChange = "PasswordChange";
     public const string Assignment = "Assignment";

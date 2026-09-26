@@ -58,7 +58,10 @@
         {
             <div class="dashboard-empty-state">
                 <p class="mb-1">No asset status data available.</p>
-                <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+                @if (canManageAssets)
+                {
+                    <a asp-controller="Assets" asp-action="Create">Add your first asset</a>
+                }
             </div>
         }
         else

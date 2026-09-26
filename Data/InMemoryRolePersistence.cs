@@ -231,6 +231,18 @@ public sealed class InMemoryRolePersistence : IRolePersistence
             Name = "Inventory Manager",
             Description = "Manage inventory and asset operations."
         });
+        var assetManager = AddRole(new Role
+        {
+            Name = PublicRegistrationRoleNames.AssetManager,
+            Description = "View and manage asset operations.",
+            IsSystemRole = true
+        });
+        var inventoryExecutive = AddRole(new Role
+        {
+            Name = PublicRegistrationRoleNames.InventoryExecutive,
+            Description = "View dashboards, assets, and categories.",
+            IsSystemRole = true
+        });
 
         var permissions = new Dictionary<string, Permission>(StringComparer.Ordinal)
         {
@@ -352,12 +364,47 @@ public sealed class InMemoryRolePersistence : IRolePersistence
         AddRolePermission(new RolePermission
         {
             RoleId = inventoryManager.Id,
+            PermissionId = permissions[PermissionCodes.DashboardView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryManager.Id,
             PermissionId = permissions[PermissionCodes.AssetView].Id
         });
         AddRolePermission(new RolePermission
         {
             RoleId = inventoryManager.Id,
             PermissionId = permissions[PermissionCodes.AssetManage].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = assetManager.Id,
+            PermissionId = permissions[PermissionCodes.DashboardView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = assetManager.Id,
+            PermissionId = permissions[PermissionCodes.AssetView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = assetManager.Id,
+            PermissionId = permissions[PermissionCodes.AssetManage].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryExecutive.Id,
+            PermissionId = permissions[PermissionCodes.DashboardView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryExecutive.Id,
+            PermissionId = permissions[PermissionCodes.AssetView].Id
+        });
+        AddRolePermission(new RolePermission
+        {
+            RoleId = inventoryExecutive.Id,
+            PermissionId = permissions[PermissionCodes.CategoryView].Id
         });
 
         AddUserRole(new UserRole { UserId = 1, RoleId = administrator.Id });

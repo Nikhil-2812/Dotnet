@@ -9,7 +9,7 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/team_6_dotnet.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/team-6-dotnet.styles.css" asp-append-version="true" />
 </head>
 <body>
     <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -123,31 +123,31 @@
                         <p class="nav-group-label">Main</p>
                         @if (canViewDashboard)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Dashboard") ? "active" : string.Empty)" asp-controller="Dashboard" asp-action="Index" aria-current="@(IsCurrentNavigation("Dashboard") ? "page" : null)" aria-label="Dashboard" title="Dashboard" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Dashboard") ? "active" : string.Empty)" asp-controller="Dashboard" asp-action="Index" aria-current="@(IsCurrentNavigation("Dashboard") ? "page" : null)" aria-label="Dashboard" title="Dashboard">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg><span class="nav-link-label">Dashboard</span>
                         </a>
                         }
                         @if (canViewAssets)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Assets") ? "active" : string.Empty)" asp-controller="Assets" asp-action="Index" aria-current="@(IsCurrentNavigation("Assets") ? "page" : null)" aria-label="Assets" title="Assets" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Assets") ? "active" : string.Empty)" asp-controller="Assets" asp-action="Index" aria-current="@(IsCurrentNavigation("Assets") ? "page" : null)" aria-label="Assets" title="Assets">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-assets"></use></svg><span class="nav-link-label">Assets</span>
                         </a>
                         }
                         @if (canViewCategories)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Categories") ? "active" : string.Empty)" asp-controller="Categories" asp-action="Index" aria-current="@(IsCurrentNavigation("Categories") ? "page" : null)" aria-label="Categories" title="Categories" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Categories") ? "active" : string.Empty)" asp-controller="Categories" asp-action="Index" aria-current="@(IsCurrentNavigation("Categories") ? "page" : null)" aria-label="Categories" title="Categories">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-categories"></use></svg><span class="nav-link-label">Categories</span>
                         </a>
                         }
                         @if (canViewMaintenance)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Maintenance") ? "active" : string.Empty)" asp-controller="Maintenance" asp-action="Index" aria-current="@(IsCurrentNavigation("Maintenance") ? "page" : null)" aria-label="Maintenance" title="Maintenance" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Maintenance") ? "active" : string.Empty)" asp-controller="Maintenance" asp-action="Index" aria-current="@(IsCurrentNavigation("Maintenance") ? "page" : null)" aria-label="Maintenance" title="Maintenance">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-maintenance"></use></svg><span class="nav-link-label">Maintenance</span>
                         </a>
                         }
                         @if (canViewReports)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Reports") ? "active" : string.Empty)" asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrentNavigation("Reports") ? "page" : null)" aria-label="Reports" title="Reports" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Reports") ? "active" : string.Empty)" asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrentNavigation("Reports") ? "page" : null)" aria-label="Reports" title="Reports">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-reports"></use></svg><span class="nav-link-label">Reports</span>
                         </a>
                         }
@@ -159,19 +159,19 @@
                         <p class="nav-group-label">Administration</p>
                         @if (canManageUsers)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Users") ? "active" : string.Empty)" asp-controller="Users" asp-action="Index" aria-current="@(IsCurrentNavigation("Users") ? "page" : null)" aria-label="Users" title="Users" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Users") ? "active" : string.Empty)" asp-controller="Users" asp-action="Index" aria-current="@(IsCurrentNavigation("Users") ? "page" : null)" aria-label="Users" title="Users">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"></use></svg><span class="nav-link-label">Users</span>
                         </a>
                         }
                         @if (canManageRoles)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Roles") ? "active" : string.Empty)" asp-controller="Roles" asp-action="Index" aria-current="@(IsCurrentNavigation("Roles") ? "page" : null)" aria-label="Roles and permissions" title="Roles &amp; Permissions" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Roles") ? "active" : string.Empty)" asp-controller="Roles" asp-action="Index" aria-current="@(IsCurrentNavigation("Roles") ? "page" : null)" aria-label="Roles and permissions" title="Roles &amp; Permissions">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-roles"></use></svg><span class="nav-link-label">Roles &amp; Permissions</span>
                         </a>
                         }
                         @if (canManageOrganisation)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Organisations") ? "active" : string.Empty)" asp-controller="Organisations" asp-action="Index" aria-current="@(IsCurrentNavigation("Organisations") ? "page" : null)" aria-label="Organisation" title="Organisation" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Organisations") ? "active" : string.Empty)" asp-controller="Organisations" asp-action="Index" aria-current="@(IsCurrentNavigation("Organisations") ? "page" : null)" aria-label="Organisation" title="Organisation">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-organisation"></use></svg><span class="nav-link-label">Organisation</span>
                         </a>
                         }
@@ -183,11 +183,11 @@
                         <p class="nav-group-label">Activity</p>
                         @if (canViewAudit)
                         {
-                        <a class="sidebar-link @(IsCurrentNavigation("Audit") ? "active" : string.Empty)" asp-controller="Audit" asp-action="Index" aria-current="@(IsCurrentNavigation("Audit") ? "page" : null)" aria-label="Audit trail" title="Audit trail" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Audit") ? "active" : string.Empty)" asp-controller="Audit" asp-action="Index" aria-current="@(IsCurrentNavigation("Audit") ? "page" : null)" aria-label="Audit trail" title="Audit trail">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-audit"></use></svg><span class="nav-link-label">Audit trail</span>
                         </a>
                         }
-                        <a class="sidebar-link @(IsCurrentNavigation("Notifications") ? "active" : string.Empty)" asp-controller="Notifications" asp-action="Index" aria-current="@(IsCurrentNavigation("Notifications") ? "page" : null)" aria-label="Notifications" title="Notifications" data-bs-dismiss="offcanvas">
+                        <a class="sidebar-link @(IsCurrentNavigation("Notifications") ? "active" : string.Empty)" asp-controller="Notifications" asp-action="Index" aria-current="@(IsCurrentNavigation("Notifications") ? "page" : null)" aria-label="Notifications" title="Notifications">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg><span class="nav-link-label">Notifications</span>
                         </a>
                     </div>
@@ -198,10 +198,10 @@
                 {
                 <div class="nav-group">
                     <p class="nav-group-label">My account</p>
-                    <a class="sidebar-link @(IsCurrentNavigation("Account") && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Profile", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)" asp-controller="Account" asp-action="Profile" aria-label="My profile" title="My profile" data-bs-dismiss="offcanvas">
+                    <a class="sidebar-link @(IsCurrentNavigation("Account") && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Profile", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)" asp-controller="Account" asp-action="Profile" aria-label="My profile" title="My profile">
                         <svg class="ui-icon" aria-hidden="true"><use href="#icon-user"></use></svg><span class="nav-link-label">My Profile</span>
                     </a>
-                    <a class="sidebar-link @(IsCurrentNavigation("Account") && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "ChangePassword", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)" asp-controller="Account" asp-action="ChangePassword" aria-label="Change password" title="Change password" data-bs-dismiss="offcanvas">
+                    <a class="sidebar-link @(IsCurrentNavigation("Account") && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "ChangePassword", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)" asp-controller="Account" asp-action="ChangePassword" aria-label="Change password" title="Change password">
                         <svg class="ui-icon" aria-hidden="true"><use href="#icon-roles"></use></svg><span class="nav-link-label">Change Password</span>
                     </a>
                 </div>
@@ -221,7 +221,7 @@
                 }
                 else
                 {
-                    <a class="sidebar-link sidebar-login-link" asp-controller="Account" asp-action="Login" aria-label="Log in" title="Log in" data-bs-dismiss="offcanvas">
+                    <a class="sidebar-link sidebar-login-link" asp-controller="Account" asp-action="Login" aria-label="Log in" title="Log in">
                         <svg class="ui-icon" aria-hidden="true"><use href="#icon-user"></use></svg><span class="nav-link-label">Log in</span>
                     </a>
                 }
@@ -247,12 +247,12 @@
                     <span class="header-page-title">@ViewData["Title"]</span>
                 </div>
                 <div class="header-actions">
-                    <a class="header-notifications" asp-controller="Notifications" asp-action="Index" aria-label="Open notifications">
-                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
-                        <span>Notifications</span>
-                    </a>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        <a class="header-notifications" asp-controller="Notifications" asp-action="Index" aria-label="Open notifications">
+                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+                            <span>Notifications</span>
+                        </a>
                         <span class="header-account" title="@(string.IsNullOrWhiteSpace(displayName) ? "Signed in" : displayName)">
                             <span class="account-avatar" aria-hidden="true"><svg class="ui-icon"><use href="#icon-user"></use></svg></span>
                             <span class="header-account-name">@(string.IsNullOrWhiteSpace(displayName) ? "Account" : displayName)</span>

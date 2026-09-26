@@ -6,6 +6,10 @@ public sealed class UserFormViewModel
 {
     public int? Id { get; set; }
 
+    [Required, StringLength(120, MinimumLength = 2)]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = string.Empty;
+
     [Required, StringLength(80, MinimumLength = 3)]
     [Display(Name = "Username")]
     public string Username { get; set; } = string.Empty;
@@ -30,6 +34,8 @@ public sealed class UserListItemViewModel
 {
     public int Id { get; set; }
 
+    public string FullName { get; set; } = string.Empty;
+
     public string Username { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;
@@ -40,6 +46,8 @@ public sealed class UserListItemViewModel
 public sealed class UserDetailsViewModel
 {
     public int Id { get; set; }
+
+    public string FullName { get; set; } = string.Empty;
 
     public string Username { get; set; } = string.Empty;
 
@@ -72,6 +80,8 @@ public sealed class UserRoleOptionViewModel
 
 public sealed class AccountProfileViewModel
 {
+    public string FullName { get; set; } = string.Empty;
+
     public string Username { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;

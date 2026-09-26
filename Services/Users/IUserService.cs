@@ -9,6 +9,10 @@ public interface IUserService
 
     Task<UserDetails?> GetUserByIdAsync(int userId, CancellationToken cancellationToken = default);
 
+    Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default);
+
+    Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
+
     Task<int> CreateAsync(UserWriteData data, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(int userId, UserWriteData data, CancellationToken cancellationToken = default);
@@ -30,6 +34,8 @@ public class UserSummary
 
     public string Username { get; init; } = string.Empty;
 
+    public string FullName { get; init; } = string.Empty;
+
     public string Email { get; init; } = string.Empty;
 
     public bool IsActive { get; init; }
@@ -45,6 +51,8 @@ public sealed class UserDetails : UserSummary
 public sealed class UserWriteData
 {
     public string Username { get; init; } = string.Empty;
+
+    public string FullName { get; init; } = string.Empty;
 
     public string Email { get; init; } = string.Empty;
 

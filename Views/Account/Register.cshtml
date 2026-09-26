@@ -1,0 +1,88 @@
+@model RegistrationViewModel
+@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<div class="login-experience">
+    <aside class="login-brand-panel" aria-label="About Asset360">
+        <a class="login-brand-lockup" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Asset360 home">
+            <span class="login-brand-copy">
+                <span class="login-brand-name">Asset360</span>
+                <span class="login-brand-tagline">Asset &amp; Inventory Management</span>
+            </span>
+        </a>
+        <div class="login-brand-message">
+            <p class="login-overline">Your assets, in focus</p>
+            <h1>Get started</h1>
+            <p>Create an account to access your organization's asset and inventory workspace.</p>
+        </div>
+        <p class="login-brand-footer">A clearer view of every asset.</p>
+    </aside>
+
+    <section class="login-form-panel" aria-labelledby="registerHeading">
+        <div class="login-form-content">
+            <p class="login-form-eyebrow">Create your account</p>
+            <h2 id="registerHeading">Sign Up</h2>
+            <p class="login-form-intro">Choose the role that best matches your work. Administrators manage elevated access.</p>
+
+            <form asp-controller="Account" asp-action="Register" method="post" class="login-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="login-validation-summary" role="alert" aria-live="polite"></div>
+
+                <div class="login-field">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="FullName" class="login-validation-message"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="Username" class="form-label"></label>
+                    <input asp-for="Username" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Username" class="login-validation-message"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Email" class="login-validation-message"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="login-validation-message"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="login-validation-message"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="RoleId" class="form-label"></label>
+                    <select asp-for="RoleId" class="form-select">
+                        <option value="">Select Role</option>
+                        @foreach (var role in Model.AvailableRoles)
+                        {
+                            <option value="@role.Id">@role.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="RoleId" class="login-validation-message"></span>
+                    <span class="form-text">Administrative roles are assigned by an administrator.</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary login-submit">Create Account</button>
+            </form>
+
+            <p class="mt-4 mb-0 text-center">
+                Already have an account?
+                <a asp-controller="Account" asp-action="Login" class="fw-semibold">Sign In</a>
+            </p>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

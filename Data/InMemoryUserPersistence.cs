@@ -19,6 +19,7 @@ public sealed class InMemoryUserPersistence : IUserPersistence
         AddSeed(new User
         {
             Username = "admin",
+            FullName = "System Administrator",
             Email = "admin@example.com",
             PasswordHash = PasswordHashing.Hash("ChangeMe123!"),
             IsActive = true,
@@ -28,6 +29,7 @@ public sealed class InMemoryUserPersistence : IUserPersistence
         AddSeed(new User
         {
             Username = "inventory.user",
+            FullName = "Inventory User",
             Email = "inventory.user@example.com",
             PasswordHash = PasswordHashing.Hash("ChangeMe123!"),
             IsActive = true,
