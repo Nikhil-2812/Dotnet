@@ -17,6 +17,8 @@ public interface IUserService
 
     Task UpdateAsync(int userId, UserWriteData data, CancellationToken cancellationToken = default);
 
+    Task DeleteAsync(int userId, CancellationToken cancellationToken = default);
+
     Task<bool> ChangePasswordAsync(
         int userId,
         string currentPassword,

@@ -73,6 +73,7 @@
         var canViewAssets = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.AssetView)).Succeeded;
         var canViewCategories = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.CategoryView)).Succeeded;
         var canManageUsers = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserManage)).Succeeded;
+        var canManageUserRoles = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserRoleManage)).Succeeded;
         var canManageRoles = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.RoleManage)).Succeeded;
         var canManageOrganisation = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.OrganisationManage)).Succeeded;
         var canViewReports = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.ReportView)).Succeeded;
@@ -153,11 +154,11 @@
                         }
                     </div>
                     }
-                    @if (canManageUsers || canManageRoles || canManageOrganisation)
+                    @if (canManageUsers || canManageUserRoles || canManageRoles || canManageOrganisation)
                     {
                     <div class="nav-group">
                         <p class="nav-group-label">Administration</p>
-                        @if (canManageUsers)
+                        @if (canManageUsers || canManageUserRoles)
                         {
                         <a class="sidebar-link @(IsCurrentNavigation("Users") ? "active" : string.Empty)" asp-controller="Users" asp-action="Index" aria-current="@(IsCurrentNavigation("Users") ? "page" : null)" aria-label="Users" title="Users">
                             <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"></use></svg><span class="nav-link-label">Users</span>
@@ -231,7 +232,7 @@
         <div class="app-workspace">
             <header class="app-header">
                 <div class="header-leading">
-                    <button type="button" class="btn-icon mobile-menu-button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                    <button type="button" class="btn-icon sidebar-toggle-button" id="sidebarToggle" aria-controls="appSidebar" aria-expanded="false" aria-label="Show navigation">
                         <svg class="ui-icon" aria-hidden="true"><use href="#icon-menu"></use></svg>
                     </button>
                     <a class="mobile-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Asset360 home">

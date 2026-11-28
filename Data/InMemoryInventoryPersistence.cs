@@ -6,8 +6,7 @@ using team_6_dotnet.Services.Categories;
 namespace team_6_dotnet.Data;
 
 /// <summary>
-/// Host-level demo adapter for <see cref="IInventoryPersistence"/>.
-/// Does not change the inventory contract; replace with the shared DbContext adapter when it exists.
+/// Optional demo adapter for <see cref="IInventoryPersistence"/>; the application host uses SQL persistence.
 /// </summary>
 public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICategoryPersistence
 {
@@ -20,7 +19,6 @@ public sealed class InMemoryInventoryPersistence : IInventoryPersistence, ICateg
     private int _nextAssetId = 1;
     private int _nextAssignmentId = 1;
     private int _nextLifecycleEventId = 1;
-    private int _nextStockThresholdId = 1;
     private int _nextCategoryId = 1;
 
     public InMemoryInventoryPersistence()

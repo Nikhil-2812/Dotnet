@@ -424,11 +424,12 @@ public sealed class AssetsController : Controller
             return null;
         }
 
-        var availabilityTask = _assetService.GetAvailabilityAsync(id, cancellationToken);
-        var assignmentsTask = _assignmentService.GetAssignmentHistoryAsync(id, cancellationToken);
-        var lifecycleTask = _lifecycleService.GetHistoryAsync(id, cancellationToken);
-        var maintenanceTask = _maintenanceService.GetForAssetAsync(id, cancellationToken);
-        await Task.WhenAll(availabilityTask, assignmentsTask, lifecycleTask, maintenanceTask).ConfigureAwait(false);
+        var availability = await _assetService.GetAvailabilityAsync(id, cancellationToken).ConfigureAwait(false);
+        var assignments = await _assignmentService.GetAssignmentHistoryAsync(id, cancellationToken)
+            .ConfigureAwait(false);
+        var lifecycle = await _lifecycleService.GetHistoryAsync(id, cancellationToken).ConfigureAwait(false);
+        var maintenance = await _maintenanceService.GetForAssetAsync(id, cancellationToken)
+            .ConfigureAwait(false);
 
         var category = asset.CategoryId is int categoryId
             ? await _categoryService.GetCategoryByIdAsync(categoryId, cancellationToken).ConfigureAwait(false)
@@ -457,11 +458,11 @@ public sealed class AssetsController : Controller
             Availability = new InventoryAvailabilityViewModel
             {
                 AssetId = asset.Id,
-                IsAvailable = availabilityTask.Result.IsAvailable,
-                QuantityAvailable = availabilityTask.Result.QuantityAvailable,
+                IsAvailable = availability.IsAvailable,
+                QuantityAvailable = availability.QuantityAvailable,
                 QuantityOnHand = asset.QuantityOnHand,
-                Status = availabilityTask.Result.Status,
-                Explanation = availabilityTask.Result.Explanation
+                Status = availability.Status,
+                Explanation = availability.Explanation
             },
             SmartIndicator = new SmartAssetIndicatorViewModel
             {
@@ -472,9 +473,9 @@ public sealed class AssetsController : Controller
                 RecentlyMaintained = smartIndicator.RecentlyMaintained,
                 UnderMaintenance = smartIndicator.UnderMaintenance
             },
-            AssignmentHistory = assignmentsTask.Result.Select(ToAssignmentViewModel).ToList(),
-            LifecycleHistory = lifecycleTask.Result.Select(ToLifecycleViewModel).ToList(),
-            MaintenanceHistory = maintenanceTask.Result.Select(record => new AssetMaintenanceViewModel
+            AssignmentHistory = assignments.Select(ToAssignmentViewModel).ToList(),
+            LifecycleHistory = lifecycle.Select(ToLifecycleViewModel).ToList(),
+            MaintenanceHistory = maintenance.Select(record => new AssetMaintenanceViewModel
             {
                 ScheduledDate = record.ScheduledDate,
                 CompletedDate = record.CompletedDate,

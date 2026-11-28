@@ -109,6 +109,12 @@ public sealed class UserService : IUserService
         await _persistence.UpdateUserAsync(user, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task DeleteAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        _ = await RequireUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        await _persistence.DeleteUserAsync(userId, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<bool> ChangePasswordAsync(
         int userId,
         string currentPassword,

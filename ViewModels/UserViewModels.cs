@@ -59,6 +59,8 @@ public sealed class UserDetailsViewModel
 
     public DateTime UpdatedAt { get; set; }
 
+    public bool CanManageAllRoles { get; set; }
+
     public IList<UserRoleListItemViewModel> Roles { get; set; } = new List<UserRoleListItemViewModel>();
 
     public IList<UserRoleOptionViewModel> AvailableRoles { get; set; } = new List<UserRoleOptionViewModel>();

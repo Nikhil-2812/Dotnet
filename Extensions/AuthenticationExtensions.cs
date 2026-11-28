@@ -72,6 +72,7 @@ public static class AuthenticationExtensions
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.TryAddScoped<ITokenRevocationStore, InMemoryTokenRevocationStore>();
         services.TryAddScoped<IAuthenticationUserStore, UnavailableAuthenticationUserStore>();
         services.TryAddScoped<IAuthenticationRoleLookup, EmptyAuthenticationRoleLookup>();
 
@@ -109,6 +110,20 @@ public static class AuthenticationExtensions
                     },
                     OnTokenValidated = async context =>
                     {
+                        var tokenId = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+                        if (!string.IsNullOrWhiteSpace(tokenId))
+                        {
+                            var revocationStore = context.HttpContext.RequestServices
+                                .GetRequiredService<ITokenRevocationStore>();
+                            if (await revocationStore
+                                .IsRevokedAsync(tokenId, context.HttpContext.RequestAborted)
+                                .ConfigureAwait(false))
+                            {
+                                context.Fail("The access token has been revoked.");
+                                return;
+                            }
+                        }
+
                         var userIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                         if (!int.TryParse(userIdValue, out var userId) || userId <= 0)
                         {
@@ -145,7 +160,14 @@ public static class AuthenticationExtensions
                         context.HandleResponse();
                         if (!context.Response.HasStarted)
                         {
-                            context.Response.Redirect("/Account/Login");
+                            if (context.Request.Path.StartsWithSegments("/api"))
+                            {
+                                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            }
+                            else
+                            {
+                                context.Response.Redirect("/Account/Login");
+                            }
                         }
 
                         return Task.CompletedTask;

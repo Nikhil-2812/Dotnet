@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = Model.Username;
     var canManageUsers = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserManage)).Succeeded;
+    var canManageUserRoles = (await AuthorizationService.AuthorizeAsync(User, PermissionCodes.UserRoleManage)).Succeeded;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -60,7 +61,8 @@
         {
             <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span>@role.Name</span>
-                @if (canManageUsers)
+                @if (canManageUserRoles
+                    && (Model.CanManageAllRoles || Model.AvailableRoles.Any(option => option.Id == role.Id)))
                 {
                     <form asp-action="RevokeRole" asp-route-id="@Model.Id" method="post">
                         @Html.AntiForgeryToken()
@@ -73,7 +75,7 @@
         </ul>
     }
 
-    @if (canManageUsers && Model.AvailableRoles.Count > 0)
+    @if (canManageUserRoles && Model.AvailableRoles.Count > 0)
     {
         <form asp-action="AssignRole" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()

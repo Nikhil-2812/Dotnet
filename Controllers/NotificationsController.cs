@@ -26,14 +26,17 @@ public sealed class NotificationsController : Controller
     public async Task<IActionResult> Index(bool? unreadOnly, CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
-        var notificationsTask = _notificationService.GetForUserAsync(userId, unreadOnly, cancellationToken);
-        var unreadCountTask = _notificationService.GetUnreadCountAsync(userId, cancellationToken);
-        await Task.WhenAll(notificationsTask, unreadCountTask).ConfigureAwait(false);
+        var notifications = await _notificationService
+            .GetForUserAsync(userId, unreadOnly, cancellationToken)
+            .ConfigureAwait(false);
+        var unreadCount = await _notificationService
+            .GetUnreadCountAsync(userId, cancellationToken)
+            .ConfigureAwait(false);
 
         return View(new NotificationIndexViewModel
         {
-            Notifications = notificationsTask.Result.Select(ToNotificationModel).ToList(),
-            UnreadCount = unreadCountTask.Result,
+            Notifications = notifications.Select(ToNotificationModel).ToList(),
+            UnreadCount = unreadCount,
             UnreadOnly = unreadOnly
         });
     }
@@ -107,7 +110,7 @@ public sealed class NotificationsController : Controller
                     Body = model.Body
                 },
                 cancellationToken).ConfigureAwait(false);
-            TempData["SuccessMessage"] = "Test email stored by the in-memory provider.";
+            TempData["SuccessMessage"] = "Test email recorded; no message was sent.";
             return RedirectToAction(nameof(SentEmails));
         }
         catch (ArgumentException ex)

@@ -20,22 +20,15 @@ public sealed class ReportsController : Controller
 
     public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
     {
-        var summaryTask = _reportService.GetInventorySummaryAsync(cancellationToken);
-        var assetsTask = _reportService.GetAssetInventoryReportAsync(cancellationToken);
-        var statusTask = _reportService.GetStatusReportAsync(cancellationToken);
-        var locationTask = _reportService.GetLocationReportAsync(cancellationToken);
-        var monthlyTask = _reportService.GetMonthlyAssetAdditionReportAsync(cancellationToken);
-
-        await Task.WhenAll(summaryTask, assetsTask, statusTask, locationTask, monthlyTask)
-            .ConfigureAwait(false);
-
         var model = new ReportsIndexViewModel
         {
-            Summary = await summaryTask.ConfigureAwait(false),
-            Assets = await assetsTask.ConfigureAwait(false),
-            StatusRows = await statusTask.ConfigureAwait(false),
-            LocationRows = await locationTask.ConfigureAwait(false),
-            MonthlyAdditions = await monthlyTask.ConfigureAwait(false)
+            Summary = await _reportService.GetInventorySummaryAsync(cancellationToken).ConfigureAwait(false),
+            Assets = await _reportService.GetAssetInventoryReportAsync(cancellationToken).ConfigureAwait(false),
+            StatusRows = await _reportService.GetStatusReportAsync(cancellationToken).ConfigureAwait(false),
+            LocationRows = await _reportService.GetLocationReportAsync(cancellationToken).ConfigureAwait(false),
+            MonthlyAdditions = await _reportService
+                .GetMonthlyAssetAdditionReportAsync(cancellationToken)
+                .ConfigureAwait(false)
         };
 
         return View(model);

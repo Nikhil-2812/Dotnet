@@ -104,6 +104,17 @@ public sealed class InMemoryUserPersistence : IUserPersistence
         }
     }
 
+    public Task DeleteUserAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            _users.RemoveAll(user => user.Id == userId);
+        }
+
+        return Task.CompletedTask;
+    }
+
     private void AddSeed(User user)
     {
         user.Id = _nextUserId++;

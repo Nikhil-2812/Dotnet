@@ -8,7 +8,6 @@ public static class PublicRegistrationRoleNames
     public static IReadOnlySet<string> All { get; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            InventoryExecutive,
-            AssetManager
+            InventoryExecutive
         };
 }

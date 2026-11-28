@@ -15,4 +15,6 @@ public interface IUserPersistence
     Task<int> AddUserAsync(User user, CancellationToken cancellationToken = default);
 
     Task UpdateUserAsync(User user, CancellationToken cancellationToken = default);
+
+    Task DeleteUserAsync(int userId, CancellationToken cancellationToken = default);
 }

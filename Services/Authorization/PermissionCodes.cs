@@ -8,6 +8,7 @@ public static class PermissionCodes
     public const string CategoryView = "Inventory.Category.View";
     public const string CategoryManage = "Inventory.Category.Manage";
     public const string UserManage = "Users.User.Manage";
+    public const string UserRoleManage = "Users.UserRole.Manage";
     public const string RoleManage = "Roles.Role.Manage";
     public const string OrganisationManage = "Organisation.Organisation.Manage";
     public const string ReportView = "Reports.Report.View";
@@ -24,6 +25,7 @@ public static class PermissionCodes
         CategoryView,
         CategoryManage,
         UserManage,
+        UserRoleManage,
         RoleManage,
         OrganisationManage,
         ReportView,

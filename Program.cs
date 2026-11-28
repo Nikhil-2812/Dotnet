@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using team_6_dotnet.Data;
 using team_6_dotnet.Extensions;
@@ -26,35 +27,35 @@ builder.Services.AddApplicationAuthentication(
     requireStrongSigningKey:
         !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"));
 
-builder.Services.TryAddSingleton<IInventoryPersistence, InMemoryInventoryPersistence>();
-if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
-{
-    builder.Services.TryAddSingleton<IUserPersistence, InMemoryUserPersistence>();
-}
-else
-{
-    throw new InvalidOperationException(
-        "InMemoryUserPersistence is development/test infrastructure. Configure a durable IUserPersistence before running outside Development or Testing.");
-}
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection must be configured for SQL Server.");
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<IUserPersistence, SqlUserPersistence>();
+builder.Services.AddScoped<IRolePersistence, SqlRolePersistence>();
+builder.Services.AddScoped<ITokenRevocationStore, SqlTokenRevocationStore>();
+
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthenticationUserStore, UserAuthenticationStore>();
-builder.Services.TryAddSingleton<IRolePersistence, InMemoryRolePersistence>();
-builder.Services.TryAddSingleton<IOrganisationPersistence, InMemoryOrganisationPersistence>();
+builder.Services.AddScoped<SqlInventoryPersistence>();
+builder.Services.AddScoped<IInventoryPersistence>(services =>
+    services.GetRequiredService<SqlInventoryPersistence>());
+builder.Services.AddScoped<ICategoryPersistence>(services =>
+    services.GetRequiredService<SqlInventoryPersistence>());
+builder.Services.AddScoped<IOrganisationPersistence, SqlOrganisationPersistence>();
 builder.Services.AddScoped<IOrganisationService, OrganisationService>();
-builder.Services.TryAddSingleton<INotificationPersistence, InMemoryNotificationPersistence>();
+builder.Services.AddScoped<INotificationPersistence, SqlNotificationPersistence>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddSingleton<IEmailService, InMemoryEmailService>();
-builder.Services.TryAddSingleton<IAuditPersistence, InMemoryAuditPersistence>();
+builder.Services.AddScoped<IEmailService, SqlEmailService>();
+builder.Services.AddScoped<IAuditPersistence, SqlAuditPersistence>();
 builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.TryAddSingleton<IMaintenancePersistence, InMemoryMaintenancePersistence>();
+builder.Services.AddScoped<IMaintenancePersistence, SqlMaintenancePersistence>();
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRolePermissionService, RolePermissionService>();
 builder.Services.AddScoped<IUserRoleService, UserRoleService>();
 builder.Services.AddScoped<IAuthenticationRoleLookup, UserRoleServiceAuthenticationRoleLookup>();
-builder.Services.TryAddSingleton<ICategoryPersistence>(serviceProvider =>
-    (ICategoryPersistence)serviceProvider.GetRequiredService<IInventoryPersistence>());
 builder.Services.AddScoped<IAssetLifecycleService, AssetLifecycleService>();
 builder.Services.AddScoped<IAssetService, AssetService>();
 builder.Services.AddScoped<IAssetAssignmentService, AssetAssignmentService>();
@@ -72,6 +73,17 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await dbContext.Database.MigrateAsync().ConfigureAwait(false);
+    await ApplicationDbSeeder.SeedAsync(dbContext).ConfigureAwait(false);
+    await ApplicationDbSeeder.SeedAssetManagerAccountAsync(
+        dbContext,
+        builder.Configuration,
+        app.Logger).ConfigureAwait(false);
+}
 
 using (var scope = app.Services.CreateScope())
 {
@@ -107,6 +119,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllers();
 
 app.MapControllerRoute(
     name: "default",

@@ -9,9 +9,16 @@ using team_6_dotnet.ViewModels;
 
 namespace team_6_dotnet.Controllers;
 
-[Authorize(Policy = PermissionCodes.UserManage)]
+[Authorize]
 public sealed class UsersController : Controller
 {
+    private static readonly IReadOnlySet<string> AssetManagerAssignableRoles =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            PublicRegistrationRoleNames.AssetManager,
+            "Inventory Manager"
+        };
+
     private readonly IUserService _userService;
     private readonly IRoleService _roleService;
     private readonly IUserRoleService _userRoleService;
@@ -37,6 +44,7 @@ public sealed class UsersController : Controller
         _auditService = auditService;
     }
 
+    [Authorize(Policy = PermissionCodes.UserRoleManage)]
     [HttpGet]
     public async Task<IActionResult> Index(
         string? query,
@@ -49,6 +57,7 @@ public sealed class UsersController : Controller
         return View(users.Select(ToListItem).ToList());
     }
 
+    [Authorize(Policy = PermissionCodes.UserRoleManage)]
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken = default)
     {
@@ -58,6 +67,7 @@ public sealed class UsersController : Controller
             : View(await BuildDetailsModelAsync(user, cancellationToken).ConfigureAwait(false));
     }
 
+    [Authorize(Policy = PermissionCodes.UserRoleManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignRole(
@@ -71,11 +81,51 @@ public sealed class UsersController : Controller
             return NotFound();
         }
 
+        var role = (await _roleService.GetRolesAsync(cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(candidate => candidate.Id == roleId);
+        if (role is null)
+        {
+            return NotFound();
+        }
+
+        if (!await CanManageRoleAsync(role, cancellationToken).ConfigureAwait(false))
+        {
+            return Forbid();
+        }
+
         try
         {
+            var oppositeRoleName = GetOppositeManagedRoleName(role.Name);
+            var assignedRoles = oppositeRoleName is null
+                ? Array.Empty<team_6_dotnet.Models.Roles.Role>()
+                : (await _userRoleService.GetRolesForUserAsync(id, cancellationToken).ConfigureAwait(false))
+                    .Where(assignedRole => string.Equals(
+                        assignedRole.Name,
+                        oppositeRoleName,
+                        StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+
+            if (GetCurrentUserId() == id
+                && assignedRoles.Length > 0
+                && string.Equals(role.Name, "Inventory Manager", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = "You cannot remove your own last role with user-role management access.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             await _userRoleService.AssignRoleAsync(id, roleId, cancellationToken).ConfigureAwait(false);
             await RecordRoleChangeAsync(id, roleId, "assigned", cancellationToken).ConfigureAwait(false);
-            TempData["SuccessMessage"] = "Role assigned successfully.";
+            foreach (var oppositeRole in assignedRoles)
+            {
+                await _userRoleService.RevokeRoleAsync(id, oppositeRole.Id, cancellationToken)
+                    .ConfigureAwait(false);
+                await RecordRoleChangeAsync(id, oppositeRole.Id, "revoked", cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            TempData["SuccessMessage"] = assignedRoles.Length > 0
+                ? "Role changed successfully."
+                : "Role assigned successfully.";
         }
         catch (ArgumentException ex)
         {
@@ -89,6 +139,7 @@ public sealed class UsersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Policy = PermissionCodes.UserRoleManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevokeRole(
@@ -100,6 +151,18 @@ public sealed class UsersController : Controller
         if (user is null)
         {
             return NotFound();
+        }
+
+        var role = (await _roleService.GetRolesAsync(cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(candidate => candidate.Id == roleId);
+        if (role is null)
+        {
+            return NotFound();
+        }
+
+        if (!await CanManageRoleAsync(role, cancellationToken).ConfigureAwait(false))
+        {
+            return Forbid();
         }
 
         try
@@ -127,9 +190,11 @@ public sealed class UsersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpGet]
     public IActionResult Create() => View(new UserFormViewModel());
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(UserFormViewModel model, CancellationToken cancellationToken = default)
@@ -167,6 +232,7 @@ public sealed class UsersController : Controller
         }
     }
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpGet]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
     {
@@ -174,6 +240,7 @@ public sealed class UsersController : Controller
         return user is null ? NotFound() : View(ToFormModel(user));
     }
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -210,6 +277,7 @@ public sealed class UsersController : Controller
         }
     }
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(int id, CancellationToken cancellationToken = default)
@@ -217,6 +285,7 @@ public sealed class UsersController : Controller
         return await SetActiveAsync(id, true, cancellationToken).ConfigureAwait(false);
     }
 
+    [Authorize(Policy = PermissionCodes.UserManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken = default)
@@ -288,9 +357,11 @@ public sealed class UsersController : Controller
         UserDetails user,
         CancellationToken cancellationToken)
     {
-        var assignedRolesTask = _userRoleService.GetRolesForUserAsync(user.Id, cancellationToken);
-        var allRolesTask = _roleService.GetRolesAsync(cancellationToken);
-        await Task.WhenAll(assignedRolesTask, allRolesTask).ConfigureAwait(false);
+        var assignedRoles = await _userRoleService
+            .GetRolesForUserAsync(user.Id, cancellationToken)
+            .ConfigureAwait(false);
+        var allRoles = await _roleService.GetRolesAsync(cancellationToken).ConfigureAwait(false);
+        var canManageAllRoles = await CurrentUserCanManageAllRolesAsync(cancellationToken).ConfigureAwait(false);
 
         return new UserDetailsViewModel
         {
@@ -301,12 +372,14 @@ public sealed class UsersController : Controller
             IsActive = user.IsActive,
             CreatedAt = user.CreatedAt,
             UpdatedAt = user.UpdatedAt,
-            Roles = assignedRolesTask.Result
+            CanManageAllRoles = canManageAllRoles,
+            Roles = assignedRoles
                 .OrderBy(role => role.Name)
                 .Select(role => new UserRoleListItemViewModel { Id = role.Id, Name = role.Name })
                 .ToList(),
-            AvailableRoles = allRolesTask.Result
-                .Where(role => role.IsActive)
+            AvailableRoles = allRoles
+                .Where(role => role.IsActive
+                    && (canManageAllRoles || AssetManagerAssignableRoles.Contains(role.Name)))
                 .OrderBy(role => role.Name)
                 .Select(role => new UserRoleOptionViewModel { Id = role.Id, Name = role.Name })
                 .ToList()
@@ -326,7 +399,52 @@ public sealed class UsersController : Controller
                 .ConfigureAwait(false);
             if (permissions.Any(permission =>
                     permission.IsActive
-                    && string.Equals(permission.Code, PermissionCodes.UserManage, StringComparison.Ordinal)))
+                    && (string.Equals(permission.Code, PermissionCodes.UserManage, StringComparison.Ordinal)
+                        || string.Equals(permission.Code, PermissionCodes.UserRoleManage, StringComparison.Ordinal))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<bool> CanManageRoleAsync(
+        team_6_dotnet.Models.Roles.Role role,
+        CancellationToken cancellationToken)
+    {
+        return await CurrentUserCanManageAllRolesAsync(cancellationToken).ConfigureAwait(false)
+            || AssetManagerAssignableRoles.Contains(role.Name);
+    }
+
+    private static string? GetOppositeManagedRoleName(string roleName)
+    {
+        if (string.Equals(roleName, PublicRegistrationRoleNames.AssetManager, StringComparison.OrdinalIgnoreCase))
+        {
+            return "Inventory Manager";
+        }
+
+        if (string.Equals(roleName, "Inventory Manager", StringComparison.OrdinalIgnoreCase))
+        {
+            return PublicRegistrationRoleNames.AssetManager;
+        }
+
+        return null;
+    }
+
+    private async Task<bool> CurrentUserCanManageAllRolesAsync(CancellationToken cancellationToken)
+    {
+        var currentUserRoles = await _userRoleService
+            .GetRolesForUserAsync(GetCurrentUserId(), cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var role in currentUserRoles.Where(role => role.IsActive))
+        {
+            var permissions = await _rolePermissionService
+                .GetPermissionsForRoleAsync(role.Id, cancellationToken)
+                .ConfigureAwait(false);
+            if (permissions.Any(permission =>
+                    permission.IsActive
+                    && string.Equals(permission.Code, PermissionCodes.RoleManage, StringComparison.Ordinal)))
             {
                 return true;
             }
